@@ -1823,6 +1823,8 @@
             );
             grid.innerHTML = preventiveCardItems.length ? preventiveCardItems.map(p => {
                 const isDone = p.status === 'Selesai';
+                const beforeUrl = normalizePhotoUrl(p.photoBefore);
+                const afterUrl = normalizePhotoUrl(p.photoAfter);
                 return `
                     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
                         <div class="flex items-start justify-between gap-2">
@@ -1835,6 +1837,20 @@
                             </span>
                         </div>
                         <p class="text-xs text-slate-600 leading-relaxed">${p.task || '-'}</p>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div class="relative h-28 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center">
+                                ${beforeUrl
+                                    ? `<img src="${beforeUrl}" referrerpolicy="no-referrer" onclick="openPhotoLightbox(this.src, 'Foto Sebelum')" class="w-full h-full object-cover cursor-zoom-in hover:opacity-90 transition-opacity" title="Klik untuk memperbesar" alt="Foto Sebelum">`
+                                    : `<span class="text-[10px] text-slate-400">Tidak ada foto</span>`}
+                                <span class="absolute bottom-1.5 left-1.5 bg-slate-800/85 text-white text-[9px] font-semibold px-1.5 py-0.5 rounded pointer-events-none">Sebelum</span>
+                            </div>
+                            <div class="relative h-28 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center">
+                                ${afterUrl
+                                    ? `<img src="${afterUrl}" referrerpolicy="no-referrer" onclick="openPhotoLightbox(this.src, 'Foto Sesudah')" class="w-full h-full object-cover cursor-zoom-in hover:opacity-90 transition-opacity" title="Klik untuk memperbesar" alt="Foto Sesudah">`
+                                    : `<span class="text-[10px] text-slate-400">Tidak ada foto</span>`}
+                                <span class="absolute bottom-1.5 left-1.5 bg-emerald-700/90 text-white text-[9px] font-semibold px-1.5 py-0.5 rounded pointer-events-none">Sesudah</span>
+                            </div>
+                        </div>
                         <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-500">
                             <span><i class="fa-regular fa-user mr-1"></i>${p.tech || '-'}</span>
                             ${!isDone ? `<button type="button" onclick="completePreventive('${p.id}')" class="bg-gradient-to-r from-[#3A0353] to-[#804A8A] text-white font-semibold px-3 py-1 rounded-lg">Servis</button>` : ''}
