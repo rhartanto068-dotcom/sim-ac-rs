@@ -268,7 +268,9 @@
                                 <option value="11">November</option>
                                 <option value="12">Desember</option>
                             </select>
-                            <span id="dashboardYearBadge" class="text-xs font-bold bg-hospital-50 text-hospital-800 border border-hospital-100 px-2.5 py-1.5 rounded-lg">2026</span>
+                            <select id="dashboardYearSelect" onchange="onDashboardYearDropdownChange(this.value)" class="text-xs font-bold bg-hospital-50 text-hospital-800 border border-hospital-100 px-2.5 py-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-hospital-500">
+                                <!-- Populated by JS -->
+                            </select>
                         </div>
                     </div>
 
@@ -828,10 +830,42 @@
 
         function syncDashboardPeriodLabel(range) {
             const lbl = document.getElementById('dashboardPeriodLabel');
-            const yrBadge = document.getElementById('dashboardYearBadge');
+            const yrSel = document.getElementById('dashboardYearSelect');
             if (lbl) lbl.textContent = range.label;
-            if (yrBadge) yrBadge.textContent = String(range.year);
+            if (yrSel) yrSel.value = String(range.year);
         }
+
+        function populateDashboardYearOptions() {
+            const yrSel = document.getElementById('dashboardYearSelect');
+            if (!yrSel) return;
+            const currentYear = new Date().getFullYear();
+            const years = new Set([currentYear - 1, currentYear, currentYear + 1, currentDashboardYear]);
+            tickets.forEach(t => {
+                const d = parseItemDate(t);
+                if (d) years.add(d.getFullYear());
+            });
+            preventiveSchedules.forEach(p => {
+                const d = parseItemDate(p);
+                if (d) years.add(d.getFullYear());
+            });
+            const sorted = Array.from(years).sort((a, b) => a - b);
+            yrSel.innerHTML = sorted.map(y => `<option value="${y}">${y}</option>`).join('');
+            yrSel.value = String(currentDashboardYear);
+        }
+
+        window.onDashboardYearDropdownChange = function(yr) {
+            const parsed = parseInt(yr, 10);
+            if (isNaN(parsed)) return;
+            currentDashboardYear = parsed;
+            const monthSel = document.getElementById('dashboardMonthSelect');
+            const mm = monthSel ? monthSel.value : String(new Date().getMonth() + 1).padStart(2, '0');
+            const ym = `${currentDashboardYear}-${mm}`;
+            const adminInp = document.getElementById('adminPdfMonth');
+            if (adminInp) adminInp.value = ym;
+            syncDashboardPeriodLabel(getMonthRange(ym));
+            window.renderTickets();
+            renderServicedDashboard();
+        };
 
         window.onDashboardMonthDropdownChange = function(mm) {
             const ym = `${currentDashboardYear}-${mm}`;
@@ -1766,6 +1800,7 @@
 
             const now = new Date();
             currentDashboardYear = now.getFullYear();
+            populateDashboardYearOptions();
             const mm = String(now.getMonth() + 1).padStart(2, '0');
             const ym = `${currentDashboardYear}-${mm}`;
             const monthSel = document.getElementById('dashboardMonthSelect');
@@ -1810,9 +1845,12 @@
                             preventiveSchedules = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                             window.renderPreventive();
                         }
+                        populateDashboardYearOptions();
                     });
+                    if (syncEl) syncEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Google Sheets Aktif`;
                 } catch (err) {
-                    console.warn('Firestore tidak aktif, lanjut menggunakan Google Sheets:', err);
+                    console.warn('Gagal inisialisasi Firebase:', err);
+                    if (syncEl) syncEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Menyinkronkan Sheets...`;
                 }
             } else if (syncEl) {
                 syncEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Menyinkronkan Sheets...`;
