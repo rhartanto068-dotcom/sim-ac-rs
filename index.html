@@ -246,6 +246,32 @@
                         </div>
                     </div>
 
+                    <!-- Filter Periode Dashboard (Dropdown Bulan + Tahun Otomatis) -->
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 text-xs text-slate-600">
+                            <i class="fa-regular fa-calendar-days text-hospital-600"></i>
+                            <span class="font-semibold text-slate-700">Periode Data Dashboard:</span>
+                            <span id="dashboardPeriodLabel" class="text-hospital-700 font-semibold"></span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <select id="dashboardMonthSelect" onchange="onDashboardMonthDropdownChange(this.value)" class="text-xs font-semibold bg-slate-50 border border-slate-200 text-slate-700 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-hospital-500">
+                                <option value="01">Januari</option>
+                                <option value="02">Februari</option>
+                                <option value="03">Maret</option>
+                                <option value="04">April</option>
+                                <option value="05">Mei</option>
+                                <option value="06">Juni</option>
+                                <option value="07">Juli</option>
+                                <option value="08">Agustus</option>
+                                <option value="09">September</option>
+                                <option value="10">Oktober</option>
+                                <option value="11">November</option>
+                                <option value="12">Desember</option>
+                            </select>
+                            <span id="dashboardYearBadge" class="text-xs font-bold bg-hospital-50 text-hospital-800 border border-hospital-100 px-2.5 py-1.5 rounded-lg">2026</span>
+                        </div>
+                    </div>
+
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
                         <!-- Riwayat Komplain Ruangan Terbaru -->
                         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -731,6 +757,102 @@
             return 'On Progress';
         }
 
+        // --- Helper Filter Periode Bulanan (Tanggal 1 s/d Akhir Bulan) ---
+        let currentDashboardYear = new Date().getFullYear();
+
+        function getDashboardMonthValue() {
+            const monthSel = document.getElementById('dashboardMonthSelect');
+            const adminInp = document.getElementById('adminPdfMonth');
+            if (adminInp && adminInp.value) return adminInp.value;
+            const mm = monthSel ? monthSel.value : String(new Date().getMonth() + 1).padStart(2, '0');
+            return `${currentDashboardYear}-${mm}`;
+        }
+
+        function getMonthRange(ym) {
+            const now = new Date();
+            let year = now.getFullYear();
+            let month = now.getMonth() + 1;
+            if (ym && /^\d{4}-\d{2}$/.test(ym)) {
+                const parts = ym.split('-');
+                year = parseInt(parts[0], 10);
+                month = parseInt(parts[1], 10);
+            }
+            const start = new Date(year, month - 1, 1, 0, 0, 0, 0);
+            const lastDay = new Date(year, month, 0).getDate();
+            const end = new Date(year, month - 1, lastDay, 23, 59, 59, 999);
+            const monthName = start.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+            return {
+                year,
+                month,
+                lastDay,
+                start,
+                end,
+                label: `1 s/d ${lastDay} ${monthName}`,
+                ym: `${year}-${String(month).padStart(2, '0')}`
+            };
+        }
+
+        function parseItemDate(item) {
+            if (!item) return null;
+            if (item.createdAt && !isNaN(Number(item.createdAt))) {
+                const d = new Date(Number(item.createdAt));
+                if (!isNaN(d.getTime())) return d;
+            }
+            const raw = String(item.date || '').trim();
+            if (!raw || raw === '-') return null;
+            const iso = new Date(raw);
+            if (!isNaN(iso.getTime())) return iso;
+
+            // Format lokal Indonesia: "31 Des 2026, 14:30 WIB"
+            const months = {
+                jan: 0, januari: 0, feb: 1, februari: 1, mar: 2, maret: 2,
+                apr: 3, april: 3, mei: 4, jun: 5, juni: 5, jul: 6, juli: 6,
+                agu: 7, agustus: 7, sep: 8, september: 8, okt: 9, oktober: 9,
+                nov: 10, november: 10, des: 11, desember: 11
+            };
+            const m = raw.match(/(\d{1,2})\s+([a-zA-Z]+)\s+(\d{4})/);
+            if (m) {
+                const day = parseInt(m[1], 10);
+                const monIdx = months[m[2].toLowerCase()];
+                const yr = parseInt(m[3], 10);
+                if (monIdx !== undefined) return new Date(yr, monIdx, day, 12, 0, 0);
+            }
+            return null;
+        }
+
+        function isItemInMonthRange(item, range) {
+            const d = parseItemDate(item);
+            if (!d) return false;
+            return d >= range.start && d <= range.end;
+        }
+
+        function syncDashboardPeriodLabel(range) {
+            const lbl = document.getElementById('dashboardPeriodLabel');
+            const yrBadge = document.getElementById('dashboardYearBadge');
+            if (lbl) lbl.textContent = range.label;
+            if (yrBadge) yrBadge.textContent = String(range.year);
+        }
+
+        window.onDashboardMonthDropdownChange = function(mm) {
+            const ym = `${currentDashboardYear}-${mm}`;
+            const adminInp = document.getElementById('adminPdfMonth');
+            if (adminInp) adminInp.value = ym;
+            syncDashboardPeriodLabel(getMonthRange(ym));
+            window.renderTickets();
+            renderServicedDashboard();
+        };
+
+        window.onDashboardMonthInputChange = function(ym) {
+            if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return;
+            const [yr, mm] = ym.split('-');
+            currentDashboardYear = parseInt(yr, 10);
+            const monthSel = document.getElementById('dashboardMonthSelect');
+            if (monthSel) monthSel.value = mm;
+            syncDashboardPeriodLabel(getMonthRange(ym));
+            window.renderTickets();
+            renderServicedDashboard();
+        };
+
         // Format tanggal ISO (contoh: 2026-12-30T17:00:00.000Z) menjadi Tanggal dan Jam sesuai device HP teknisi
         function formatDisplayDateTime(raw) {
             const str = String(raw || '').trim();
@@ -750,9 +872,13 @@
 
         window.renderTickets = function() {
             updateAdminStats();
+            const range = getMonthRange(getDashboardMonthValue());
+            syncDashboardPeriodLabel(range);
+            const filteredDashTickets = tickets.filter(t => isItemInMonthRange(t, range));
+
             const dashBody = document.getElementById('dashboardTicketsBody');
             if (dashBody) {
-                dashBody.innerHTML = tickets.length ? tickets.map(t => {
+                dashBody.innerHTML = filteredDashTickets.length ? filteredDashTickets.map(t => {
                     const normStatus = normalizeKomplainStatus(t.status);
                     const isDone = normStatus === 'Selesai';
                     const statusBadge = isDone
@@ -770,7 +896,7 @@
                             </td>
                         </tr>
                     `;
-                }).join('') : `<tr><td colspan="3" class="px-5 py-4 text-center text-xs text-slate-400">Belum ada komplain ruangan masuk.</td></tr>`;
+                }).join('') : `<tr><td colspan="3" class="px-5 py-4 text-center text-xs text-slate-400">Tidak ada komplain pada periode ${range.label}.</td></tr>`;
             }
 
             const listContainer = document.getElementById('komplainListContainer');
@@ -971,10 +1097,14 @@
         let isAutoSyncLoopActive = false;
 
         function updateAdminStats() {
-            const totalCount = tickets.length;
-            const progCount = tickets.filter(t => normalizeKomplainStatus(t.status) === 'On Progress').length;
-            const doneCount = tickets.filter(t => normalizeKomplainStatus(t.status) === 'Selesai').length;
-            const servicedCount = preventiveSchedules.filter(p => p.status === 'Selesai').length;
+            const range = getMonthRange(getDashboardMonthValue());
+            const mTickets = tickets.filter(t => isItemInMonthRange(t, range));
+            const mServis = preventiveSchedules.filter(p => isItemInMonthRange(p, range));
+
+            const totalCount = mTickets.length;
+            const progCount = mTickets.filter(t => normalizeKomplainStatus(t.status) === 'On Progress').length;
+            const doneCount = mTickets.filter(t => normalizeKomplainStatus(t.status) === 'Selesai').length;
+            const servicedCount = mServis.filter(p => p.status === 'Selesai').length;
 
             const sTotal = document.getElementById('statTotal');
             const sProg = document.getElementById('statProgress');
@@ -1057,6 +1187,10 @@
         window.addEventListener('focus', () => pullFromGoogleSheet());
         window.addEventListener('online', () => pullFromGoogleSheet());
         window.exportAdminMonitorPDF = function() {
+            const range = getMonthRange(getDashboardMonthValue());
+            const filteredTickets = tickets.filter(t => isItemInMonthRange(t, range));
+            const filteredServis = preventiveSchedules.filter(p => isItemInMonthRange(p, range));
+
             const printWin = window.open('', '_blank', 'width=1000,height=700');
             if (!printWin) {
                 window.showToast('Popup diblokir browser. Izinkan popup untuk ekspor PDF.');
@@ -1064,12 +1198,12 @@
             }
 
             const printedAt = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
-            const totalCount = tickets.length;
-            const progCount = tickets.filter(t => normalizeKomplainStatus(t.status) === 'On Progress').length;
-            const doneCount = tickets.filter(t => normalizeKomplainStatus(t.status) === 'Selesai').length;
-            const servicedCount = preventiveSchedules.filter(p => p.status === 'Selesai').length;
+            const totalCount = filteredTickets.length;
+            const progCount = filteredTickets.filter(t => normalizeKomplainStatus(t.status) === 'On Progress').length;
+            const doneCount = filteredTickets.filter(t => normalizeKomplainStatus(t.status) === 'Selesai').length;
+            const servicedCount = filteredServis.filter(p => p.status === 'Selesai').length;
 
-            const komplainRows = tickets.length ? tickets.map((t, i) => `
+            const komplainRows = filteredTickets.length ? filteredTickets.map((t, i) => `
                 <tr>
                     <td style="text-align:center;">${i + 1}</td>
                     <td><strong>${t.room || '-'}</strong></td>
@@ -1077,9 +1211,9 @@
                     <td>${t.issue || '-'}</td>
                     <td style="text-align:center;">${normalizeKomplainStatus(t.status)}</td>
                 </tr>
-            `).join('') : `<tr><td colspan="5" style="text-align:center;color:#94a3b8;">Belum ada data komplain ruangan.</td></tr>`;
+            `).join('') : `<tr><td colspan="5" style="text-align:center;color:#94a3b8;">Belum ada data komplain ruangan pada periode ${range.label}.</td></tr>`;
 
-            const servisRows = preventiveSchedules.length ? preventiveSchedules.map((p, i) => {
+            const servisRows = filteredServis.length ? filteredServis.map((p, i) => {
                 let roomName = p.room || '-';
                 let karuName = p.karu || '-';
                 const karuMatch = roomName.match(/^(.*?)\s*\(Karu:\s*([^)]+)\)\s*$/i);
@@ -1106,7 +1240,7 @@
                         <td style="text-align:center;">${p.status || 'Terjadwal'}</td>
                     </tr>
                 `;
-            }).join('') : `<tr><td colspan="8" style="text-align:center;color:#94a3b8;">Belum ada data riwayat servis.</td></tr>`;
+            }).join('') : `<tr><td colspan="8" style="text-align:center;color:#94a3b8;">Belum ada data riwayat servis pada periode ${range.label}.</td></tr>`;
 
             printWin.document.write(`
                 <!DOCTYPE html>
@@ -1135,7 +1269,7 @@
                     <div class="header">
                         <div>
                             <h1>LAPORAN MONITORING KANTOR • ADMIN</h1>
-                            <p>SIM-AC RS • Rumah Tangga RSDA</p>
+                            <p>SIM-AC RS • Rumah Tangga RSDA • <strong>Periode: ${range.label}</strong></p>
                         </div>
                         <div style="text-align:right;font-size:11px;color:#475569;">
                             Dicetak: ${printedAt}<br>
@@ -1281,10 +1415,11 @@
 
         function renderServicedDashboard() {
             updateAdminStats();
+            const range = getMonthRange(getDashboardMonthValue());
             const servicedBody = document.getElementById('dashboardServicedBody');
             if (!servicedBody) return;
             servicedPreviewItems = preventiveSchedules
-                .filter(p => p.status === 'Selesai')
+                .filter(p => p.status === 'Selesai' && isItemInMonthRange(p, range))
                 .map(p => ({
                     room: p.room,
                     asset: p.asset,
@@ -1294,8 +1429,7 @@
                     tech: p.tech || (activeAccount ? activeAccount.name : 'Teknisi Rumah Tangga'),
                     photoBefore: p.photoBefore || '',
                     photoAfter: p.photoAfter || ''
-                }))
-                .slice(0, 5);
+                }));
             servicedBody.innerHTML = servicedPreviewItems.length ? servicedPreviewItems.map((item, idx) => `
                 <tr onclick="openServicePreview(${idx})" class="hover:bg-hospital-50/70 cursor-pointer transition-colors" title="Klik untuk pratinjau pekerjaan">
                     <td class="px-5 py-3">
@@ -1309,7 +1443,7 @@
                         </span>
                     </td>
                 </tr>
-            `).join('') : `<tr><td colspan="3" class="px-5 py-4 text-center text-xs text-slate-400">Belum ada area yang selesai diservis.</td></tr>`;
+            `).join('') : `<tr><td colspan="3" class="px-5 py-4 text-center text-xs text-slate-400">Belum ada area yang selesai diservis pada periode ${range.label}.</td></tr>`;
         }
 
         window.openServicePreview = function(idx) {
@@ -1630,9 +1764,18 @@
             const devEl = document.getElementById('profileDeviceLabel');
             if (devEl) devEl.textContent = deviceLabel;
 
+            const now = new Date();
+            currentDashboardYear = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const ym = `${currentDashboardYear}-${mm}`;
+            const monthSel = document.getElementById('dashboardMonthSelect');
+            const adminInp = document.getElementById('adminPdfMonth');
+            if (monthSel) monthSel.value = mm;
+            if (adminInp) adminInp.value = ym;
+            syncDashboardPeriodLabel(getMonthRange(ym));
+
             const timeEl = document.getElementById('sl-time');
             if (timeEl) {
-                const now = new Date();
                 const tgl = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
                 const jam = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
                 timeEl.value = `${tgl}, ${jam} WIB`;
