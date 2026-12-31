@@ -1,0 +1,2356 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIM-AC RS | Sistem Manajemen Servis AC Rumah Sakit</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        hospital: {
+                            50: '#f8f2f9',
+                            100: '#eee2f1',
+                            500: '#804A8A',
+                            600: '#6b3375',
+                            700: '#4f185e',
+                            800: '#3A0353',
+                            900: '#270139',
+                        },
+                        accent: {
+                            light: '#F8D299',
+                            DEFAULT: '#F59E51',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar for clean UI */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f4eff6; }
+        ::-webkit-scrollbar-thumb { background: #d4c3d9; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #804A8A; }
+        .tab-active {
+            background-color: #f8f2f9;
+            color: #3A0353;
+            border-right: 3px solid #804A8A;
+        }
+        .bottom-nav-active {
+            color: #3A0353;
+        }
+        .bottom-nav-active .bottom-nav-icon {
+            background-color: #eee2f1;
+            color: #3A0353;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-[#f8f5fa] text-slate-800 font-sans antialiased">
+
+    <!-- SPLASH SCREEN -->
+    <div id="splashScreen" class="fixed inset-0 z-50 bg-gradient-to-br from-[#804A8A] to-[#3A0353] flex flex-col items-center justify-center p-4 text-white transition-opacity duration-500">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#F8D299] to-[#F59E51] text-[#3A0353] flex items-center justify-center mb-4 shadow-lg animate-pulse">
+            <i class="fa-solid fa-snowflake text-4xl"></i>
+        </div>
+        <h2 class="text-2xl font-bold tracking-tight">SIM-AC RS</h2>
+        <p class="text-xs text-[#F8D299] mt-1">Sistem Pemeliharaan AC Rumah Sakit</p>
+        <div class="mt-6 flex items-center gap-2 text-xs text-white/80">
+            <i class="fa-solid fa-circle-notch fa-spin"></i>
+            <span>Memuat Aplikasi...</span>
+        </div>
+    </div>
+
+    <!-- LOGIN AKUN TEKNISI OVERLAY -->
+    <div id="loginOverlay" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-gradient-to-br from-[#3A0353] via-[#5c256a] to-[#804A8A]">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden fade-in">
+            <div class="px-6 pt-6 pb-4 text-center border-b border-slate-100">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-[#F8D299] to-[#F59E51] text-[#3A0353] flex items-center justify-center mx-auto mb-3 shadow-md">
+                    <i class="fa-solid fa-snowflake text-2xl"></i>
+                </div>
+                <h2 class="text-lg font-bold text-slate-800">SIM-AC RS</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Masukkan nama teknisi untuk mulai bertugas</p>
+            </div>
+
+            <!-- Form Login -->
+            <form id="loginForm" onsubmit="handleLogin(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Masuk Sebagai</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="flex items-center justify-center gap-1.5 text-xs font-semibold border border-slate-200 rounded-xl py-2.5 px-2 cursor-pointer has-[:checked]:bg-hospital-50 has-[:checked]:border-hospital-500 has-[:checked]:text-hospital-800 transition-colors">
+                            <input type="radio" name="loginRole" value="teknisi" checked onchange="toggleAdminRoleUI()" class="sr-only">
+                            <i class="fa-solid fa-screwdriver-wrench"></i> Teknisi
+                        </label>
+                        <label class="flex items-center justify-center gap-1.5 text-xs font-semibold border border-slate-200 rounded-xl py-2.5 px-2 cursor-pointer has-[:checked]:bg-hospital-50 has-[:checked]:border-hospital-500 has-[:checked]:text-hospital-800 transition-colors">
+                            <input type="radio" name="loginRole" value="admin" onchange="toggleAdminRoleUI()" class="sr-only">
+                            <i class="fa-solid fa-desktop"></i> ADMIN
+                        </label>
+                    </div>
+                </div>
+                <div>
+                    <label id="loginNameLabel" class="block text-xs font-semibold text-slate-700 mb-1">Nama Teknisi</label>
+                    <input type="text" id="loginName" required placeholder="Contoh: Budi Santoso" class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-hospital-500">
+                </div>
+                <div id="adminPasswordGroup" class="hidden">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Password ADMIN</label>
+                    <div class="relative">
+                        <input type="password" id="loginPassword" placeholder="Masukkan password ADMIN" class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 pr-10 focus:bg-white focus:outline-none focus:ring-2 focus:ring-hospital-500">
+                        <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600" aria-label="Tampilkan Password">
+                            <i id="loginPasswordIcon" class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <p id="loginError" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">Mohon masukkan nama pengguna.</p>
+                <button type="submit" class="w-full bg-gradient-to-r from-[#3A0353] to-[#804A8A] text-white font-semibold text-sm py-2.5 rounded-xl shadow-md hover:opacity-95 transition-opacity">Masuk ke Dashboard</button>
+                <p class="text-[11px] text-slate-400 text-center">Mode ADMIN aktifkan pemantauan &amp; auto-sync kantor.</p>
+            </form>
+        </div>
+    </div>
+
+    <div class="flex h-screen overflow-hidden">
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/50 z-20 hidden lg:hidden" onclick="toggleSidebar()"></div>
+
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-30 w-64 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
+            <!-- Brand Header -->
+            <div class="h-16 flex items-center px-6 border-b border-slate-200 gap-3 shrink-0">
+                <div class="w-9 h-9 rounded-lg bg-hospital-600 text-white flex items-center justify-center shadow-sm">
+                    <i class="fa-solid fa-snowflake text-lg"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-sm font-bold text-slate-800 leading-tight truncate">SIM-AC RS</h1>
+                    <p class="text-[10px] text-slate-500 truncate">RUMAH TANGGA RSDA</p>
+                </div>
+            </div>
+
+            <!-- Active Account Info (Replaces Role Switcher) -->
+            <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/70">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Akun Aktif</span>
+                    <button onclick="handleLogout()" class="text-[10px] font-semibold text-red-600 hover:text-red-700 flex items-center gap-1">
+                        <i class="fa-solid fa-right-from-bracket"></i> Keluar
+                    </button>
+                </div>
+                <div class="flex items-center gap-2.5 bg-white border border-slate-200 rounded-lg px-2.5 py-2">
+                    <div id="sidebarAvatar" class="w-7 h-7 rounded-full bg-hospital-100 text-hospital-700 flex items-center justify-center text-xs font-bold shrink-0">A</div>
+                    <div class="min-w-0">
+                        <p id="activeUserName" class="text-xs font-semibold text-slate-800 truncate">Kepala IPSRS</p>
+                        <p id="activeUserRoleBadge" class="text-[10px] font-medium text-hospital-600 truncate">Admin IPSRS</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="flex-1 overflow-y-auto py-4 space-y-1">
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn tab-active w-full flex items-center gap-3 px-6 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+                    <i class="fa-solid fa-house w-5 text-center"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button onclick="switchTab('checklist')" id="nav-checklist" class="nav-btn w-full flex items-center gap-3 px-6 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+                    <i class="fa-solid fa-plus w-5 text-center"></i>
+                    <span>Servis Log</span>
+                </button>
+                <button onclick="switchTab('komplain')" id="nav-komplain" class="nav-btn w-full flex items-center gap-3 px-6 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+                    <i class="fa-solid fa-triangle-exclamation w-5 text-center"></i>
+                    <span>Komplain Ruangan</span>
+                </button>
+                <button onclick="switchTab('preventive')" id="nav-preventive" class="nav-btn w-full flex items-center gap-3 px-6 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+                    <i class="fa-regular fa-clipboard w-5 text-center"></i>
+                    <span>Riwayat Servis</span>
+                </button>
+                <button onclick="switchTab('profil')" id="nav-profil" class="nav-btn w-full flex items-center gap-3 px-6 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+                    <i class="fa-regular fa-user w-5 text-center"></i>
+                    <span>Profil Teknisi</span>
+                </button>
+            </nav>
+
+            <!-- User Footer -->
+            <div class="px-4 py-3 border-t border-slate-200 bg-slate-50/70">
+                <div id="syncStatus" class="text-[11px] text-slate-500 flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Menghubungkan...
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+            <!-- Top Header -->
+            <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 sm:px-6 shrink-0">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleSidebar()" class="lg:hidden p-2 -ml-2 text-slate-600 hover:bg-slate-100 rounded-lg">
+                        <i class="fa-solid fa-bars text-lg"></i>
+                    </button>
+                    <h2 id="pageTitle" class="text-base sm:text-lg font-bold text-slate-800">Dashboard</h2>
+                </div>
+            </header>
+
+            <!-- Scrollable Content -->
+            <main class="flex-1 overflow-y-auto p-4 sm:p-6 pb-24 lg:pb-6">
+
+                <!-- 1. DASHBOARD VIEW -->
+                <section id="view-dashboard" class="view-section fade-in space-y-5">
+                    <!-- Admin 1 Monitoring Bar & KPI Summary -->
+                    <div id="adminMonitorBar" class="hidden bg-gradient-to-r from-[#3A0353] via-[#5c256a] to-[#804A8A] text-white rounded-2xl p-4 sm:p-5 shadow-md">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                    <h3 class="font-bold text-sm sm:text-base tracking-tight">Mode Pantau Kantor • ADMIN</h3>
+                                </div>
+                                <p id="lastSyncText" class="text-[11px] text-[#F8D299] mt-0.5">Auto-sync aktif otomatis dari Google Spreadsheet</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                                <button type="button" onclick="manualAdminRefresh()" class="bg-white/15 hover:bg-white/25 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition-colors flex items-center gap-1.5">
+                                    <i class="fa-solid fa-rotate-right text-[11px]"></i> Tarik Data Terbaru
+                                </button>
+                                <button type="button" onclick="exportAdminMonitorPDF()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-sm transition-colors flex items-center gap-1.5">
+                                    <i class="fa-solid fa-file-pdf text-[11px]"></i> Ekspor PDF
+                                </button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3">
+                                <p class="text-[11px] text-white/80">Total Komplain</p>
+                                <p id="statTotal" class="text-xl font-bold mt-0.5">0</p>
+                            </div>
+                            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3">
+                                <p class="text-[11px] text-white/80">On Progress</p>
+                                <p id="statProgress" class="text-xl font-bold mt-0.5">0</p>
+                            </div>
+                            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3">
+                                <p class="text-[11px] text-white/80">Komplain Selesai</p>
+                                <p id="statClosed" class="text-xl font-bold mt-0.5">0</p>
+                            </div>
+                            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3">
+                                <p class="text-[11px] text-white/80">Total Servis Selesai</p>
+                                <p id="statServiced" class="text-xl font-bold mt-0.5">0</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                        <!-- Riwayat Komplain Ruangan Terbaru -->
+                        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                                <h3 class="font-semibold text-slate-800 text-sm">Riwayat Komplain Ruangan Terbaru</h3>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider">
+                                        <tr>
+                                            <th class="px-5 py-3 font-medium">Ruangan / Unit</th>
+                                            <th class="px-5 py-3 font-medium">Keluhan</th>
+                                            <th class="px-5 py-3 font-medium">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dashboardTicketsBody" class="divide-y divide-slate-100 text-sm">
+                                        <!-- Populated by JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Area yang Sudah Diservis -->
+                        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                                <h3 class="font-semibold text-slate-800 text-sm">Area yang Sudah Diservis</h3>
+                                <span class="text-[11px] text-slate-400">Klik baris untuk pratinjau</span>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider">
+                                        <tr>
+                                            <th class="px-5 py-3 font-medium">Ruangan / Unit</th>
+                                            <th class="px-5 py-3 font-medium">Jenis Pekerjaan</th>
+                                            <th class="px-5 py-3 font-medium">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dashboardServicedBody" class="divide-y divide-slate-100 text-sm">
+                                        <!-- Populated by JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. SERVIS LOG (FORMULIR LOG MAINTENANCE AC) -->
+                <section id="view-checklist" class="view-section hidden fade-in">
+                    <form id="checklistForm" onsubmit="submitChecklist(event)" class="max-w-5xl mx-auto space-y-5">
+                        <!-- Header Gradient -->
+                        <div class="bg-gradient-to-r from-[#3A0353] via-[#5c256a] to-[#804A8A] text-white px-6 py-5 rounded-2xl shadow-lg">
+                            <h3 class="font-bold text-lg tracking-tight">Formulir Log Maintenance AC</h3>
+                            <p class="text-xs text-[#F8D299] mt-1">Lengkapi data ruangan, dokumentasi foto &amp; persetujuan Karu</p>
+                        </div>
+
+                        <!-- Row 1: Bagian 1 & Bagian 3 -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                            <!-- 1. LOKASI RUANGAN & WAKTU -->
+                            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+                                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">1. LOKASI RUANGAN &amp; WAKTU</h4>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                                        Area / Ruangan yang Sedang Diservis <span class="text-red-500">*</span>
+                                    </label>
+                                    <input required type="text" id="sl-room" placeholder="Ketik nama ruangan/instalasi (contoh: Poli Jantung Lt. 2)" class="w-full text-sm bg-slate-50/60 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Waktu Pelaksanaan (Otomatis)</label>
+                                    <input type="text" id="sl-time" readonly class="w-full text-sm font-mono bg-slate-100/80 border border-slate-200 text-slate-700 rounded-xl px-3.5 py-2.5 cursor-not-allowed">
+                                </div>
+                            </div>
+
+                            <!-- 3. PERSETUJUAN KEPALA RUANGAN (KARU) -->
+                            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+                                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">3. PERSETUJUAN KEPALA RUANGAN (KARU)</h4>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                                        Nama Kepala Ruangan / Petugas Ruangan <span class="text-red-500">*</span>
+                                    </label>
+                                    <input required type="text" id="sl-karu" placeholder="Contoh: Ns. Siti Aminah, S.Kep." class="w-full text-sm bg-slate-50/60 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                <div>
+                                    <div class="flex items-center justify-between mb-1.5">
+                                        <label class="text-xs font-semibold text-slate-700">
+                                            Tanda Tangan Digital Karu <span class="text-red-500">*</span>
+                                        </label>
+                                        <button type="button" onclick="clearSignature()" class="text-xs font-semibold text-red-600 hover:text-red-700">Hapus TTD</button>
+                                    </div>
+                                    <div class="border border-slate-300 rounded-xl bg-white overflow-hidden">
+                                        <canvas id="signatureCanvas" class="w-full h-32 touch-none cursor-crosshair block"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Row 2: Bagian 2 (Dokumentasi Foto & Pekerjaan) -->
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+                            <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">2. DOKUMENTASI FOTO &amp; PEKERJAAN</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <!-- Foto Sebelum -->
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Foto Sebelum</label>
+                                    <label class="relative flex flex-col items-center justify-center w-full h-36 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 hover:bg-slate-100/80 cursor-pointer overflow-hidden transition-colors">
+                                        <div id="beforePhotoPlaceholder" class="text-center px-4">
+                                            <p class="text-xs font-semibold text-slate-600">+ Foto Sebelum</p>
+                                            <p class="text-[11px] text-slate-400 mt-0.5">Kamera / Galeri</p>
+                                        </div>
+                                        <img id="beforePhotoPreview" class="hidden w-full h-full object-cover" alt="Preview Foto Sebelum">
+                                        <input type="file" id="sl-photo-before" accept="image/*" class="hidden" onchange="previewServicePhoto(this, 'beforePhotoPreview', 'beforePhotoPlaceholder')">
+                                    </label>
+                                </div>
+                                <!-- Foto Sesudah -->
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Foto Sesudah</label>
+                                    <label class="relative flex flex-col items-center justify-center w-full h-36 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 hover:bg-slate-100/80 cursor-pointer overflow-hidden transition-colors">
+                                        <div id="afterPhotoPlaceholder" class="text-center px-4">
+                                            <p class="text-xs font-semibold text-slate-600">+ Foto Sesudah</p>
+                                            <p class="text-[11px] text-slate-400 mt-0.5">Kamera / Galeri</p>
+                                        </div>
+                                        <img id="afterPhotoPreview" class="hidden w-full h-full object-cover" alt="Preview Foto Sesudah">
+                                        <input type="file" id="sl-photo-after" accept="image/*" class="hidden" onchange="previewServicePhoto(this, 'afterPhotoPreview', 'afterPhotoPlaceholder')">
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                                    Keterangan Pekerjaan <span class="text-red-500">*</span>
+                                </label>
+                                <textarea required id="sl-desc" rows="3" placeholder="Uraikan pekerjaan yang dilakukan (contoh: Cuci evaporator & kondensor, pembersihan filter, pengecekan tekanan freon)..." class="w-full text-sm bg-slate-50/60 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                                    Keterangan Tambahan (Penggantian Unit / Lainnya) <span class="text-[11px] font-normal text-slate-400">(Opsional)</span>
+                                </label>
+                                <textarea id="sl-extra" rows="2" placeholder="Contoh: Penggantian unit indoor baru 1 PK, ganti kapasitor, tambah freon R32, atau catatan lain..." class="w-full text-sm bg-slate-50/60 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <button type="submit" class="w-full bg-gradient-to-r from-[#3A0353] to-[#804A8A] hover:opacity-95 text-white font-semibold text-sm py-3.5 rounded-2xl shadow-lg transition-opacity border-b-2 border-[#F59E51]">
+                            Simpan Laporan Servis AC
+                        </button>
+                    </form>
+                </section>
+
+                <!-- 2. KOMPLAIN RUANGAN VIEW -->
+                <section id="view-komplain" class="view-section hidden fade-in space-y-5">
+                    <!-- Header Gradient -->
+                    <div class="bg-gradient-to-r from-[#3A0353] via-[#5c256a] to-[#804A8A] text-white px-6 py-5 rounded-2xl shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-lg tracking-tight">Komplain Kendala Ruangan / Bangsal</h3>
+                            <p class="text-xs text-[#F8D299] mt-0.5">Catat kendala AC atau fasilitas ruangan</p>
+                        </div>
+                        <button type="button" onclick="exportKomplainPDF()" class="self-start sm:self-auto bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-sm transition-colors flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-pdf text-[11px]"></i> Ekspor PDF
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                        <!-- Kolom Kiri: Formulir Komplain Baru -->
+                        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+                            <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider mb-4">FORMULIR KOMPLAIN BARU</h4>
+                            <form id="komplainForm" onsubmit="submitKomplainForm(event)" class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                                        Ruangan / Bangsal <span class="text-red-500">*</span>
+                                    </label>
+                                    <input required type="text" id="kp-room" placeholder="Contoh: Bangsal Melati Lt. 3" class="w-full text-sm bg-slate-50/60 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-hospital-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                                        Jenis Kendala <span class="text-red-500">*</span>
+                                    </label>
+                                    <select required id="kp-type" class="w-full text-sm bg-slate-50/60 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-hospital-500">
+                                        <option value="">-- Pilih Jenis Kendala --</option>
+                                        <option value="AC Tidak Dingin">AC Tidak Dingin</option>
+                                        <option value="AC Bocor / Menetes Air">AC Bocor / Menetes Air</option>
+                                        <option value="AC Berisik / Bergetar">AC Berisik / Bergetar</option>
+                                        <option value="AC Mati Total">AC Mati Total</option>
+                                        <option value="Remote / Kontrol Bermasalah">Remote / Kontrol Bermasalah</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                                        Keterangan Keluhan <span class="text-red-500">*</span>
+                                    </label>
+                                    <textarea required id="kp-desc" rows="3" placeholder="Jelaskan kondisi kendala secara rinci..." class="w-full text-sm bg-slate-50/60 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-hospital-500"></textarea>
+                                </div>
+                                <button type="submit" class="w-full bg-gradient-to-r from-[#3A0353] to-[#804A8A] hover:opacity-95 text-white font-semibold text-xs py-3 rounded-xl shadow-md transition-opacity border-b-2 border-[#F59E51]">
+                                    Kirim Komplain Ruangan
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Kolom Kanan: Daftar Komplain Masuk -->
+                        <div class="lg:col-span-8 space-y-3">
+                            <div class="flex items-center justify-between px-1">
+                                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">DAFTAR KOMPLAIN MASUK</h4>
+                                <button type="button" onclick="renderTickets(); showToast('Daftar komplain diperbarui');" class="text-xs font-semibold text-hospital-700 hover:text-hospital-800 flex items-center gap-1">
+                                    <i class="fa-solid fa-rotate-right text-[11px]"></i> Tarik Terbaru
+                                </button>
+                            </div>
+                            <input type="text" id="komplainSearch" oninput="renderTickets()" placeholder="Cari ruangan atau jenis kendala..." class="w-full text-sm bg-white border border-slate-200 rounded-2xl px-4 py-2.5 shadow-sm focus:outline-none focus:ring-2 focus:ring-hospital-500">
+                            <div id="komplainListContainer" class="space-y-3">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 6. PROFIL TEKNISI VIEW -->
+                <section id="view-profil" class="view-section hidden fade-in">
+                    <div class="max-w-lg mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="bg-gradient-to-r from-[#3A0353] to-[#804A8A] px-6 py-6 text-white flex items-center gap-4">
+                            <div id="profileAvatar" class="w-14 h-14 rounded-full bg-white/20 flex items-center justify-center text-2xl font-bold shrink-0">A</div>
+                            <div>
+                                <h3 id="profileName" class="text-lg font-bold">Kepala IPSRS</h3>
+                                <p id="profileRole" class="text-xs text-[#F8D299]">Admin IPSRS</p>
+                            </div>
+                        </div>
+                        <div class="p-6 space-y-3 text-sm">
+                            <div class="flex justify-between py-2 border-b border-slate-100">
+                                <span class="text-slate-500">Unit Kerja</span>
+                                <span class="font-semibold text-slate-800">IPSRS RSUD Sehat</span>
+                            </div>
+                            <div class="flex justify-between py-2 border-b border-slate-100">
+                                <span class="text-slate-500">Perangkat Terdeteksi</span>
+                                <span id="profileDeviceLabel" class="font-semibold text-slate-800 text-right">-</span>
+                            </div>
+                            <div class="flex justify-between py-2 border-b border-slate-100">
+                                <span class="text-slate-500">Status Sinkronisasi</span>
+                                <span class="font-semibold text-emerald-600">Aktif (Real-time)</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. PREVENTIVE SCHEDULE / RIWAYAT SERVIS VIEW -->
+                <section id="view-preventive" class="view-section hidden fade-in space-y-5">
+                    <!-- Header Gradient -->
+                    <div class="bg-gradient-to-r from-[#3A0353] via-[#5c256a] to-[#804A8A] text-white px-6 py-5 rounded-2xl shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-lg tracking-tight">Riwayat Servis Tim</h3>
+                            <p class="text-xs text-[#F8D299] mt-0.5">Sinkron antar HP teknisi agar tidak dobel servis</p>
+                        </div>
+                        <div class="flex items-center gap-2 self-start sm:self-auto">
+                            <button type="button" onclick="renderPreventive(); showToast('Riwayat servis berhasil disinkronkan');" class="bg-white/15 hover:bg-white/25 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition-colors flex items-center gap-1.5">
+                                <i class="fa-solid fa-rotate-right text-[11px]"></i> Sync
+                            </button>
+                            <button type="button" onclick="exportPreventivePDF()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-sm transition-colors flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-pdf text-[11px]"></i> PDF
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Search Bar -->
+                    <input type="text" id="preventiveSearch" oninput="renderPreventive()" placeholder="Cari nama ruangan, unit, atau nama teknisi..." class="w-full text-sm bg-white border border-slate-200 rounded-2xl px-4 py-2.5 shadow-sm focus:outline-none focus:ring-2 focus:ring-hospital-500">
+
+                    <!-- Cards Grid -->
+                    <div id="preventiveCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Populated by JS -->
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- MOBILE BOTTOM NAVIGATION BAR (Khusus HP Teknisi) -->
+    <nav id="mobileBottomNav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 flex items-center justify-around shadow-[0_-4px_16px_rgba(58,3,83,0.06)]">
+        <button type="button" onclick="switchTab('dashboard')" id="bnav-dashboard" class="bnav-btn bottom-nav-active flex flex-col items-center gap-0.5 py-1 px-2 rounded-xl text-[10px] font-semibold text-slate-500 transition-colors">
+            <span class="bottom-nav-icon w-8 h-7 rounded-lg flex items-center justify-center transition-colors">
+                <i class="fa-solid fa-house text-sm"></i>
+            </span>
+            <span>Home</span>
+        </button>
+        <button type="button" onclick="switchTab('komplain')" id="bnav-komplain" class="bnav-btn flex flex-col items-center gap-0.5 py-1 px-2 rounded-xl text-[10px] font-semibold text-slate-500 transition-colors">
+            <span class="bottom-nav-icon w-8 h-7 rounded-lg flex items-center justify-center transition-colors">
+                <i class="fa-solid fa-triangle-exclamation text-sm"></i>
+            </span>
+            <span>Komplain</span>
+        </button>
+        <button type="button" onclick="switchTab('checklist')" id="bnav-checklist" class="bnav-btn flex flex-col items-center gap-0.5 -mt-4 px-2 text-[10px] font-bold text-[#3A0353]">
+            <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#3A0353] to-[#804A8A] text-[#F8D299] flex items-center justify-center shadow-lg border-2 border-white">
+                <i class="fa-solid fa-plus text-lg"></i>
+            </span>
+            <span>Servis</span>
+        </button>
+        <button type="button" onclick="switchTab('preventive')" id="bnav-preventive" class="bnav-btn flex flex-col items-center gap-0.5 py-1 px-2 rounded-xl text-[10px] font-semibold text-slate-500 transition-colors">
+            <span class="bottom-nav-icon w-8 h-7 rounded-lg flex items-center justify-center transition-colors">
+                <i class="fa-regular fa-clipboard text-sm"></i>
+            </span>
+            <span>Riwayat</span>
+        </button>
+        <button type="button" onclick="switchTab('profil')" id="bnav-profil" class="bnav-btn flex flex-col items-center gap-0.5 py-1 px-2 rounded-xl text-[10px] font-semibold text-slate-500 transition-colors">
+            <span class="bottom-nav-icon w-8 h-7 rounded-lg flex items-center justify-center transition-colors">
+                <i class="fa-regular fa-user text-sm"></i>
+            </span>
+            <span>Profil</span>
+        </button>
+    </nav>
+
+    <!-- MODAL: Lapor Kerusakan -->
+    <div id="reportModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-xl max-w-md w-full overflow-hidden fade-in">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <h3 class="font-semibold text-slate-800 text-sm">Form Pelaporan Kerusakan AC</h3>
+                <button onclick="closeReportModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="submitTicket(event)" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Pilih Unit AC (Scan QR / Manual)</label>
+                    <select id="modal-asset" required class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-hospital-500">
+                        <option value="AHU-OK-02|Ruang Operasi 2|Kritis">AHU-OK-02 — Ruang Operasi 2 (Kritis)</option>
+                        <option value="AC-ICU-01|Ruang ICU Bed 1-4|Kritis">AC-ICU-01 — Ruang ICU (Kritis)</option>
+                        <option value="AC-RI-304|Rawat Inap Lt. 3 - R.304|Menengah">AC-RI-304 — Rawat Inap R.304 (Semi-Kritis)</option>
+                        <option value="AC-POLI-05|Poli Anak|Menengah">AC-POLI-05 — Poli Anak (Semi-Kritis)</option>
+                        <option value="AC-ADM-01|Ruang Rekam Medis|Rendah">AC-ADM-01 — Ruang Rekam Medis (Non-Kritis)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Deskripsi Keluhan</label>
+                    <textarea id="modal-issue" required rows="3" placeholder="Contoh: AC tidak dingin, air menetes di plafon, suara berisik..." class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-hospital-500"></textarea>
+                </div>
+                <div class="bg-blue-50 text-blue-800 text-[11px] p-3 rounded-lg flex gap-2">
+                    <i class="fa-solid fa-circle-info mt-0.5"></i>
+                    <span>Prioritas &amp; SLA akan ditentukan otomatis oleh sistem berdasarkan <strong>Zona Risiko Ruangan</strong>.</span>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeReportModal()" class="px-4 py-2 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">Batal</button>
+                    <button type="submit" class="px-4 py-2 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg shadow-sm">Kirim Laporan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Pratinjau Pekerjaan Selesai -->
+    <div id="servicePreviewModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden fade-in">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <h3 class="font-bold text-slate-800 text-sm">Pratinjau Pekerjaan Selesai</h3>
+                <button onclick="closeServicePreview()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-4 text-sm">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h4 id="prevRoom" class="font-bold text-slate-800">-</h4>
+                        <p id="prevAsset" class="text-xs text-slate-500">-</p>
+                    </div>
+                    <span id="prevStatus" class="bg-emerald-100 text-emerald-700 text-xs font-semibold px-2.5 py-0.5 rounded-full">Selesai</span>
+                </div>
+                <div class="bg-slate-50 rounded-xl p-3 space-y-1 text-xs">
+                    <p><span class="text-slate-500">Pekerjaan:</span> <strong id="prevTask" class="text-slate-800">-</strong></p>
+                    <p><span class="text-slate-500">Tanggal:</span> <strong id="prevDate" class="text-slate-800">-</strong></p>
+                    <p><span class="text-slate-500">Teknisi:</span> <strong id="prevTech" class="text-slate-800">-</strong></p>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="relative h-32 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center">
+                        <span id="prevPhotoBeforeEmpty" class="text-[11px] text-slate-400">Tidak ada foto</span>
+                        <img id="prevPhotoBefore" onclick="openPhotoLightbox(this.src, 'Foto Sebelum')" class="hidden w-full h-full object-cover cursor-zoom-in hover:opacity-90 transition-opacity" title="Klik untuk memperbesar" alt="Foto Sebelum">
+                        <span class="absolute bottom-2 left-2 bg-slate-800/85 text-white text-[10px] font-semibold px-2 py-0.5 rounded-md pointer-events-none">Sebelum</span>
+                    </div>
+                    <div class="relative h-32 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center">
+                        <span id="prevPhotoAfterEmpty" class="text-[11px] text-slate-400">Tidak ada foto</span>
+                        <img id="prevPhotoAfter" onclick="openPhotoLightbox(this.src, 'Foto Sesudah')" class="hidden w-full h-full object-cover cursor-zoom-in hover:opacity-90 transition-opacity" title="Klik untuk memperbesar" alt="Foto Sesudah">
+                        <span class="absolute bottom-2 left-2 bg-emerald-700/90 text-white text-[10px] font-semibold px-2 py-0.5 rounded-md pointer-events-none">Sesudah</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Edit Komplain Ruangan -->
+    <div id="editKomplainModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden fade-in">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <h3 class="font-bold text-slate-800 text-sm">Edit Komplain Ruangan</h3>
+                <button type="button" onclick="closeEditKomplainModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="saveEditKomplain(event)" class="p-5 space-y-4">
+                <input type="hidden" id="edit-kp-id">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Ruangan / Bangsal <span class="text-red-500">*</span></label>
+                    <input required type="text" id="edit-kp-room" class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-hospital-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Jenis Kendala <span class="text-red-500">*</span></label>
+                    <select required id="edit-kp-type" class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-hospital-500">
+                        <option value="AC Tidak Dingin">AC Tidak Dingin</option>
+                        <option value="AC Bocor / Menetes Air">AC Bocor / Menetes Air</option>
+                        <option value="AC Berisik / Bergetar">AC Berisik / Bergetar</option>
+                        <option value="AC Mati Total">AC Mati Total</option>
+                        <option value="Remote / Kontrol Bermasalah">Remote / Kontrol Bermasalah</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Keterangan Keluhan <span class="text-red-500">*</span></label>
+                    <textarea required id="edit-kp-desc" rows="3" class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-hospital-500"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeEditKomplainModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Batal</button>
+                    <button type="submit" class="px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#3A0353] to-[#804A8A] hover:opacity-95 rounded-xl shadow-sm">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Lightbox Pratinjau Foto Layar Penuh (HP & Komputer) -->
+    <div id="photoLightbox" onclick="closePhotoLightbox()" class="fixed inset-0 bg-slate-950/90 z-[60] hidden items-center justify-center p-4 backdrop-blur-sm">
+        <button type="button" onclick="closePhotoLightbox()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors" aria-label="Tutup">
+            <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+        <div class="max-w-4xl w-full flex flex-col items-center gap-3" onclick="event.stopPropagation()">
+            <span id="lightboxCaption" class="text-xs font-semibold text-white bg-white/15 px-3 py-1 rounded-full">Foto</span>
+            <img id="lightboxImg" src="" alt="Pratinjau Foto" class="max-h-[80vh] max-w-full w-auto h-auto rounded-xl shadow-2xl object-contain bg-black/40">
+        </div>
+    </div>
+
+    <!-- MODAL: QR Code -->
+    <div id="qrModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-xs w-full p-6 text-center fade-in">
+            <h3 id="qrAssetId" class="font-bold text-slate-800 text-base">AC-01</h3>
+            <p id="qrAssetRoom" class="text-xs text-slate-500 mb-4">Ruangan</p>
+            <div class="w-40 h-40 mx-auto bg-slate-100 rounded-xl flex items-center justify-center mb-4">
+                <i class="fa-solid fa-qrcode text-6xl text-slate-700"></i>
+            </div>
+            <button onclick="closeQrModal()" class="w-full py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">Tutup</button>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMsg">Berhasil</span>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, updateDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'sim-ac-rs-default';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxSEEBT_DZXIO6y0cpwUPyQWtiGd6TIwyMWU8GTUQ4FsSslEmGO1zHO9hcPo3YtHmPM9Q/exec';
+        const SESSION_STORAGE_KEY = 'sim_ac_rs_session';
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let isCloudActive = false;
+
+        // Data State Default (Komplain, Riwayat Servis, Aset)
+        let tickets = [];
+        let preventiveSchedules = [];
+        let assets = [
+            { id: 'AHU-OK-02', room: 'Ruang Operasi 2', zone: 'Kritis', brand: 'Daikin', type: 'AHU Central', cap: '15 PK' },
+            { id: 'AC-ICU-01', room: 'Ruang ICU Bed 1-4', zone: 'Kritis', brand: 'Panasonic', type: 'Cassette', cap: '5 PK' },
+            { id: 'AC-RI-304', room: 'Rawat Inap Lt. 3 - R.304', zone: 'Semi-Kritis', brand: 'LG', type: 'Split Wall', cap: '2 PK' },
+            { id: 'AC-POLI-05', room: 'Poli Anak', zone: 'Semi-Kritis', brand: 'Sharp', type: 'Split Wall', cap: '1.5 PK' },
+            { id: 'AC-ADM-01', room: 'Ruang Rekam Medis', zone: 'Non-Kritis', brand: 'Gree', type: 'Split Wall', cap: '1 PK' }
+        ];
+
+        // Toast Notification Helper
+        window.showToast = function(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMsg');
+            if (!toast || !toastMsg) return;
+            toastMsg.textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            clearTimeout(window.showToast._timer);
+            window.showToast._timer = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 3000);
+        };
+        // Normalisasi status komplain menjadi 'Selesai' atau 'On Progress'
+        function normalizeKomplainStatus(status) {
+            const s = String(status || '').trim().toLowerCase();
+            if (s === 'closed' || s === 'selesai' || s === 'sudah diservis') {
+                return 'Selesai';
+            }
+            return 'On Progress';
+        }
+
+        // Format tanggal ISO (contoh: 2026-12-30T17:00:00.000Z) menjadi Tanggal dan Jam sesuai device HP teknisi
+        function formatDisplayDateTime(raw) {
+            const str = String(raw || '').trim();
+            if (!str || str === '-') return '-';
+            if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(str)) {
+                const d = new Date(str);
+                if (!isNaN(d.getTime())) {
+                    const tgl = d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                    const isMidnight = d.getHours() === 0 && d.getMinutes() === 0;
+                    const timeSource = isMidnight ? new Date() : d;
+                    const jam = timeSource.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
+                    return `${tgl}, ${jam} WIB`;
+                }
+            }
+            return str;
+        }
+
+        window.renderTickets = function() {
+            updateAdminStats();
+            const dashBody = document.getElementById('dashboardTicketsBody');
+            if (dashBody) {
+                dashBody.innerHTML = tickets.length ? tickets.map(t => {
+                    const normStatus = normalizeKomplainStatus(t.status);
+                    const isDone = normStatus === 'Selesai';
+                    const statusBadge = isDone
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-amber-50 text-amber-700 border-amber-200';
+                    return `
+                        <tr class="hover:bg-slate-50/70 transition-colors">
+                            <td class="px-5 py-3">
+                                <div class="font-semibold text-slate-800 text-xs">${t.room}</div>
+                                <div class="text-[11px] text-slate-500">${t.asset}</div>
+                            </td>
+                            <td class="px-5 py-3 text-xs text-slate-600">${t.issue}</td>
+                            <td class="px-5 py-3">
+                                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${statusBadge}">${normStatus}</span>
+                            </td>
+                        </tr>
+                    `;
+                }).join('') : `<tr><td colspan="3" class="px-5 py-4 text-center text-xs text-slate-400">Belum ada komplain ruangan masuk.</td></tr>`;
+            }
+
+            const listContainer = document.getElementById('komplainListContainer');
+            if (listContainer) {
+                const q = (document.getElementById('komplainSearch')?.value || '').toLowerCase();
+                const filtered = tickets.filter(t =>
+                    (t.room || '').toLowerCase().includes(q) ||
+                    (t.asset || '').toLowerCase().includes(q) ||
+                    (t.issue || '').toLowerCase().includes(q)
+                );
+
+                listContainer.innerHTML = filtered.length ? filtered.map(t => {
+                    const normStatus = normalizeKomplainStatus(t.status);
+                    const isDone = normStatus === 'Selesai';
+                    const statusBadge = isDone
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-amber-50 text-amber-700 border-amber-200';
+                    return `
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <h4 class="font-bold text-slate-800 text-sm">${t.room}</h4>
+                                    <p class="text-xs font-semibold text-hospital-700 mt-0.5">${t.asset}</p>
+                                </div>
+                                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${statusBadge}">${normStatus}</span>
+                            </div>
+                            <p class="text-xs text-slate-600 leading-relaxed">${t.issue}</p>
+                            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                                <button type="button" onclick="serviceFromKomplain('${t.id}')" class="flex-1 sm:flex-none bg-gradient-to-r from-[#3A0353] to-[#804A8A] hover:opacity-95 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition-opacity">
+                                    Servis Sekarang
+                                </button>
+                                <button type="button" onclick="openEditKomplainModal('${t.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl transition-colors flex items-center gap-1.5">
+                                    <i class="fa-regular fa-pen-to-square"></i> Edit
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('') : `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">Belum ada komplain yang cocok.</div>`;
+            }
+        };
+
+        window.serviceFromKomplain = function(id) {
+            const t = tickets.find(x => x.id === id);
+            if (!t) return;
+            window.switchTab('checklist');
+            const roomInput = document.getElementById('sl-room');
+            const descInput = document.getElementById('sl-desc');
+            if (roomInput) {
+                roomInput.value = t.room || '';
+                roomInput.readOnly = true;
+            }
+            if (descInput) {
+                descInput.value = `Tindak lanjut komplain (${t.asset}): ${t.issue}`;
+            }
+        };
+
+        window.openEditKomplainModal = function(id) {
+            const t = tickets.find(x => x.id === id);
+            if (!t) return;
+            document.getElementById('edit-kp-id').value = t.id;
+            document.getElementById('edit-kp-room').value = t.room || '';
+            document.getElementById('edit-kp-type').value = t.asset || 'AC Tidak Dingin';
+            document.getElementById('edit-kp-desc').value = t.issue || '';
+            const m = document.getElementById('editKomplainModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        };
+
+        window.closeEditKomplainModal = function() {
+            const m = document.getElementById('editKomplainModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        };
+
+        window.saveEditKomplain = async function(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-kp-id').value;
+            const room = document.getElementById('edit-kp-room').value.trim();
+            const asset = document.getElementById('edit-kp-type').value;
+            const issue = document.getElementById('edit-kp-desc').value.trim();
+            const idx = tickets.findIndex(x => x.id === id);
+            if (idx === -1) return;
+
+            tickets[idx].room = room;
+            tickets[idx].asset = asset;
+            tickets[idx].issue = issue;
+
+            if (isCloudActive && db) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tickets', id), { room, asset, issue }, { merge: true });
+                } catch (err) {
+                    console.error('Gagal memperbarui komplain:', err);
+                }
+            }
+            await syncToGoogleSheet({
+                type: 'komplain',
+                id,
+                date: new Date().toLocaleString('id-ID'),
+                room,
+                issue: asset,
+                note: issue,
+                status: normalizeKomplainStatus(tickets[idx].status)
+            });
+            window.closeEditKomplainModal();
+            window.renderTickets();
+            window.showToast(`Komplain ${room} berhasil diperbarui!`);
+        };
+
+        // Sinkronisasi ke Google Sheets & Google Drive via Apps Script
+        let isPullingSheet = false;
+
+        async function syncToGoogleSheet(payload) {
+            if (!GOOGLE_SCRIPT_URL) return;
+            try {
+                await fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                // Langsung tarik ulang data terbaru dari Spreadsheet setelah perubahan dikirim
+                await pullFromGoogleSheet();
+            } catch (err) {
+                console.warn('Gagal sinkron ke Google Sheets:', err);
+            }
+        }
+
+        async function pullFromGoogleSheet() {
+            if (!GOOGLE_SCRIPT_URL || isPullingSheet) return;
+            isPullingSheet = true;
+            const syncEl = document.getElementById('syncStatus');
+            try {
+                const bust = `_t=${Date.now()}`;
+                const [resCmp, resSrv] = await Promise.all([
+                    fetch(`${GOOGLE_SCRIPT_URL}?action=komplain&${bust}`, { cache: 'no-store' }),
+                    fetch(`${GOOGLE_SCRIPT_URL}?action=servis&${bust}`, { cache: 'no-store' })
+                ]);
+                const rowsCmp = await resCmp.json();
+                const rowsSrv = await resSrv.json();
+
+                // Jadikan Spreadsheet sebagai sumber data utama:
+                // Baris yang dihapus dari sheet Komplain akan otomatis hilang dari webapp
+                if (Array.isArray(rowsCmp)) {
+                    tickets = rowsCmp.length > 1
+                        ? rowsCmp.slice(1)
+                            .filter(r => r && (String(r[0] || '').trim() || String(r[2] || '').trim() || String(r[4] || '').trim()))
+                            .map((r, i) => ({
+                                id: String(r[0] || `TKT-${i}`),
+                                asset: String(r[3] || 'Kendala AC'),
+                                room: String(r[2] || '-'),
+                                issue: String(r[4] || '-'),
+                                priority: 'Menengah',
+                                sla: '≤ 1 jam',
+                                status: normalizeKomplainStatus(r[5]),
+                                tech: String(r[6] || 'Teknisi Rumah Tangga'),
+                                createdAt: Date.now() - i * 1000
+                            }))
+                        : [];
+                    window.renderTickets();
+                }
+
+                // Sinkronisasi daftar servis & otomatis ikuti penghapusan dari sheet Servis
+                if (Array.isArray(rowsSrv)) {
+                    preventiveSchedules = rowsSrv.length > 1
+                        ? rowsSrv.slice(1)
+                            .filter(r => r && (String(r[0] || '').trim() || String(r[2] || '').trim() || String(r[5] || '').trim()))
+                            .map((r, i) => ({
+                                id: String(r[0] || `PM-${i}`),
+                                date: formatDisplayDateTime(r[1]),
+                                asset: 'AC-LOG',
+                                room: r[3] ? `${r[2] || '-'} (Karu: ${r[3]})` : String(r[2] || '-'),
+                                karu: String(r[3] || ''),
+                                task: String(r[5] || '-'),
+                                status: String(r[6] || 'Selesai'),
+                                tech: String(r[4] || 'Teknisi Rumah Tangga'),
+                                photoBefore: String(r[7] || ''),
+                                photoAfter: String(r[8] || '')
+                            }))
+                        : [];
+                    window.renderPreventive();
+                }
+
+                if (syncEl) syncEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Google Sheets Aktif`;
+                const lastSyncEl = document.getElementById('lastSyncText');
+                if (lastSyncEl) {
+                    const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    lastSyncEl.textContent = `Auto-sync aktif • Terakhir diperbarui pukul ${jam} WIB`;
+                }
+                updateAdminStats();
+            } catch (err) {
+                console.warn('Gagal memuat dari Google Sheets:', err);
+            } finally {
+                isPullingSheet = false;
+            }
+        }
+
+        let adminSyncTimer = null;
+        let isAutoSyncLoopActive = false;
+
+        function updateAdminStats() {
+            const totalCount = tickets.length;
+            const progCount = tickets.filter(t => normalizeKomplainStatus(t.status) === 'On Progress').length;
+            const doneCount = tickets.filter(t => normalizeKomplainStatus(t.status) === 'Selesai').length;
+            const servicedCount = preventiveSchedules.filter(p => p.status === 'Selesai').length;
+
+            const sTotal = document.getElementById('statTotal');
+            const sProg = document.getElementById('statProgress');
+            const sClosed = document.getElementById('statClosed');
+            const sServiced = document.getElementById('statServiced');
+            if (sTotal) sTotal.textContent = totalCount;
+            if (sProg) sProg.textContent = progCount;
+            if (sClosed) sClosed.textContent = doneCount;
+            if (sServiced) sServiced.textContent = servicedCount;
+        }
+
+        window.toggleAdminRoleUI = function() {
+            const role = document.querySelector('input[name="loginRole"]:checked')?.value || 'teknisi';
+            const label = document.getElementById('loginNameLabel');
+            const input = document.getElementById('loginName');
+            const pwdGroup = document.getElementById('adminPasswordGroup');
+            const pwdInput = document.getElementById('loginPassword');
+            const errEl = document.getElementById('loginError');
+            if (errEl) errEl.classList.add('hidden');
+            if (role === 'admin') {
+                if (label) label.textContent = 'Nama ADMIN';
+                if (input) {
+                    input.placeholder = 'Contoh: ADMIN';
+                    if (!input.value) input.value = 'ADMIN';
+                }
+                if (pwdGroup) pwdGroup.classList.remove('hidden');
+                if (pwdInput) pwdInput.required = true;
+            } else {
+                if (label) label.textContent = 'Nama Teknisi';
+                if (input) {
+                    input.placeholder = 'Contoh: Budi Santoso';
+                    if (input.value === 'ADMIN') input.value = '';
+                }
+                if (pwdGroup) pwdGroup.classList.add('hidden');
+                if (pwdInput) {
+                    pwdInput.required = false;
+                    pwdInput.value = '';
+                }
+            }
+        };
+
+        window.togglePasswordVisibility = function() {
+            const pwdInput = document.getElementById('loginPassword');
+            const icon = document.getElementById('loginPasswordIcon');
+            if (!pwdInput || !icon) return;
+            if (pwdInput.type === 'password') {
+                pwdInput.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                pwdInput.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        };
+
+        const ADMIN_PASSWORD = 'admin123'; // Ganti password ADMIN di sini sesuai kebutuhan
+
+        function startAdminAutoSync() {
+            clearInterval(adminSyncTimer);
+            adminSyncTimer = null;
+            if (isAutoSyncLoopActive) return;
+            isAutoSyncLoopActive = true;
+
+            const runLoop = async () => {
+                if (!document.hidden && navigator.onLine) {
+                    await pullFromGoogleSheet();
+                }
+                if (isAutoSyncLoopActive) {
+                    adminSyncTimer = setTimeout(runLoop, 0);
+                }
+            };
+            runLoop();
+        }
+
+        // Otomatis tarik ulang saat tab kembali aktif / jendela difokuskan / online kembali
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) pullFromGoogleSheet();
+        });
+        window.addEventListener('focus', () => pullFromGoogleSheet());
+        window.addEventListener('online', () => pullFromGoogleSheet());
+        window.exportAdminMonitorPDF = function() {
+            const printWin = window.open('', '_blank', 'width=1000,height=700');
+            if (!printWin) {
+                window.showToast('Popup diblokir browser. Izinkan popup untuk ekspor PDF.');
+                return;
+            }
+
+            const printedAt = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
+            const totalCount = tickets.length;
+            const progCount = tickets.filter(t => normalizeKomplainStatus(t.status) === 'On Progress').length;
+            const doneCount = tickets.filter(t => normalizeKomplainStatus(t.status) === 'Selesai').length;
+            const servicedCount = preventiveSchedules.filter(p => p.status === 'Selesai').length;
+
+            const komplainRows = tickets.length ? tickets.map((t, i) => `
+                <tr>
+                    <td style="text-align:center;">${i + 1}</td>
+                    <td><strong>${t.room || '-'}</strong></td>
+                    <td>${t.asset || '-'}</td>
+                    <td>${t.issue || '-'}</td>
+                    <td style="text-align:center;">${normalizeKomplainStatus(t.status)}</td>
+                </tr>
+            `).join('') : `<tr><td colspan="5" style="text-align:center;color:#94a3b8;">Belum ada data komplain ruangan.</td></tr>`;
+
+            const servisRows = preventiveSchedules.length ? preventiveSchedules.map((p, i) => {
+                let roomName = p.room || '-';
+                let karuName = p.karu || '-';
+                const karuMatch = roomName.match(/^(.*?)\s*\(Karu:\s*([^)]+)\)\s*$/i);
+                if (karuMatch) {
+                    roomName = karuMatch[1].trim();
+                    karuName = karuMatch[2].trim();
+                }
+                return `
+                    <tr>
+                        <td style="text-align:center;">${i + 1}</td>
+                        <td>${p.date || '-'}</td>
+                        <td><strong>${roomName}</strong></td>
+                        <td>${karuName}</td>
+                        <td>${p.task || '-'}</td>
+                        <td>${p.tech || '-'}</td>
+                        <td style="text-align:center;">${p.status || 'Terjadwal'}</td>
+                    </tr>
+                `;
+            }).join('') : `<tr><td colspan="7" style="text-align:center;color:#94a3b8;">Belum ada data riwayat servis.</td></tr>`;
+
+            printWin.document.write(`
+                <!DOCTYPE html>
+                <html lang="id">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Laporan Pantau Kantor ADMIN - SIM-AC RS</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; color: #1e293b; margin: 24px; }
+                        .header { border-bottom: 3px solid #3A0353; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; }
+                        .header h1 { margin: 0; font-size: 20px; color: #3A0353; }
+                        .header p { margin: 4px 0 0; font-size: 12px; color: #64748b; }
+                        .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+                        .kpi-card { border: 1px solid #d4c3d9; background: #f8f2f9; border-radius: 8px; padding: 10px 12px; }
+                        .kpi-card .label { font-size: 10px; color: #64748b; text-transform: uppercase; }
+                        .kpi-card .value { font-size: 20px; font-weight: bold; color: #3A0353; margin-top: 2px; }
+                        h2 { font-size: 13px; color: #3A0353; margin: 16px 0 8px; text-transform: uppercase; }
+                        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 14px; }
+                        th { background: #3A0353; color: #fff; padding: 7px 6px; text-align: left; }
+                        td { border: 1px solid #cbd5e1; padding: 6px; vertical-align: top; }
+                        tr:nth-child(even) td { background: #f8fafc; }
+                        .footer { display: flex; justify-content: space-between; margin-top: 24px; font-size: 11px; }
+                        @page { size: landscape; margin: 12mm; }
+                        @media print { body { margin: 0; } }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <div>
+                            <h1>LAPORAN MONITORING ADMIN • SIM-AC RS</h1>
+                            <p>Mode Pantau Kantor • Rumah Tangga RSDA</p>
+                        </div>
+                        <div style="text-align:right;font-size:11px;color:#475569;">
+                            Dicetak: ${printedAt}<br>
+                            Dicetak oleh: <strong>${activeAccount ? activeAccount.name : 'ADMIN'}</strong>
+                        </div>
+                    </div>
+
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="label">Total Komplain</div>
+                            <div class="value">${totalCount}</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="label">On Progress</div>
+                            <div class="value">${progCount}</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="label">Komplain Selesai</div>
+                            <div class="value">${doneCount}</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="label">Total Servis Selesai</div>
+                            <div class="value">${servicedCount}</div>
+                        </div>
+                    </div>
+
+                    <h2>1. Daftar Komplain Ruangan</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width:32px;text-align:center;">No</th>
+                                <th style="width:180px;">Ruangan / Bangsal</th>
+                                <th style="width:150px;">Jenis Kendala</th>
+                                <th>Keterangan Keluhan</th>
+                                <th style="width:90px;text-align:center;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>${komplainRows}</tbody>
+                    </table>
+
+                    <h2>2. Riwayat Servis Tim</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width:32px;text-align:center;">No</th>
+                                <th style="width:90px;">Tanggal</th>
+                                <th style="width:160px;">Ruangan / Unit</th>
+                                <th style="width:130px;">Nama Karu</th>
+                                <th>Uraian Pekerjaan</th>
+                                <th style="width:120px;">Teknisi</th>
+                                <th style="width:80px;text-align:center;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>${servisRows}</tbody>
+                    </table>
+
+                    <div class="footer">
+                        <div style="text-align:center;min-width:220px;">
+                            <div>&nbsp;</div>
+                            <div style="font-weight:600;margin-bottom:54px;">Koordinator AC</div>
+                            <div>( ........................................ )</div>
+                        </div>
+                        <div style="text-align:center;min-width:220px;">
+                            <div>${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+                            <div style="font-weight:600;margin-top:4px;">Mengetahui,</div>
+                            <div style="font-weight:600;margin-bottom:54px;">Ka. Sub. Bag. Rumah Tangga</div>
+                            <div>( ........................................ )</div>
+                        </div>
+                    </div>
+                    <script>
+                        setTimeout(function() {
+                            window.print();
+                            setTimeout(function() { window.close(); }, 300);
+                        }, 250);
+                    <\/script>
+                </body>
+                </html>
+            `);
+            printWin.document.close();
+            window.showToast('Menyiapkan laporan PDF Mode Pantau Kantor...');
+        };
+
+        function compressImageFile(file, maxWidth = 1200, quality = 0.78) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.round(img.width * scale);
+                        canvas.height = Math.round(img.height * scale);
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        window.handleLogin = function(e) {
+            e.preventDefault();
+            const roleVal = document.querySelector('input[name="loginRole"]:checked')?.value || 'teknisi';
+            const nameInput = (document.getElementById('loginName')?.value || '').trim();
+            const pwdInput = document.getElementById('loginPassword')?.value || '';
+            const errEl = document.getElementById('loginError');
+            if (!nameInput) {
+                if (errEl) {
+                    errEl.textContent = 'Mohon masukkan nama pengguna.';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+            if (roleVal === 'admin' && pwdInput !== ADMIN_PASSWORD) {
+                if (errEl) {
+                    errEl.textContent = 'Password ADMIN salah. Silakan coba lagi.';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+            if (errEl) errEl.classList.add('hidden');
+            const roleLabel = roleVal === 'admin' ? 'ADMIN' : 'Teknisi Rumah Tangga';
+            applyAccountToUI(nameInput, roleLabel, detectDeviceLabel());
+
+            try {
+                localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+                    name: nameInput,
+                    role: roleVal,
+                    roleLabel
+                }));
+            } catch (err) {
+                console.warn('Gagal menyimpan sesi login:', err);
+            }
+
+            const adminBar = document.getElementById('adminMonitorBar');
+            if (adminBar) {
+                if (roleVal === 'admin') {
+                    adminBar.classList.remove('hidden');
+                    updateAdminStats();
+                    startAdminAutoSync();
+                    pullFromGoogleSheet();
+                } else {
+                    adminBar.classList.add('hidden');
+                    clearInterval(adminSyncTimer);
+                }
+            }
+
+            const overlay = document.getElementById('loginOverlay');
+            if (overlay) {
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+            }
+            window.switchTab('dashboard');
+            window.renderPreventive();
+            window.showToast(roleVal === 'admin' ? `Mode Pantau Aktif: ${nameInput}` : `Selamat datang, ${nameInput}`);
+        };
+
+        window.handleLogout = function() {
+            try {
+                localStorage.removeItem(SESSION_STORAGE_KEY);
+            } catch (err) {
+                console.warn('Gagal menghapus sesi login:', err);
+            }
+            clearInterval(adminSyncTimer);
+            const adminBar = document.getElementById('adminMonitorBar');
+            if (adminBar) adminBar.classList.add('hidden');
+
+            const nameInput = document.getElementById('loginName');
+            const pwdInput = document.getElementById('loginPassword');
+            if (nameInput) nameInput.value = '';
+            if (pwdInput) pwdInput.value = '';
+
+            const overlay = document.getElementById('loginOverlay');
+            if (overlay) {
+                overlay.classList.remove('hidden');
+                overlay.classList.add('flex');
+            }
+            window.showToast('Anda telah keluar dari akun.');
+        };
+
+        async function initCloudSync() {
+            const syncEl = document.getElementById('syncStatus');
+            window.renderTickets();
+            window.renderAssets();
+            window.renderPreventive();
+            pullFromGoogleSheet();
+            startAdminAutoSync();
+
+            if (!firebaseConfig) {
+                if (syncEl) syncEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Google Sheets Aktif`;
+                return;
+            }
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                isCloudActive = true;
+                if (syncEl) syncEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Sync Live • Semua HP`;
+
+                onSnapshot(
+                    collection(db, 'artifacts', appId, 'public', 'data', 'tickets'),
+                    (snap) => {
+                        if (!snap.empty) {
+                            tickets = snap.docs.map(d => d.data()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                            window.renderTickets();
+                        }
+                    },
+                    (err) => {
+                        console.warn('Firestore tickets listener fallback ke mode lokal:', err.code || err.message);
+                        isCloudActive = false;
+                        if (syncEl) syncEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Mode Lokal Aktif`;
+                    }
+                );
+                onSnapshot(
+                    collection(db, 'artifacts', appId, 'public', 'data', 'preventive'),
+                    (snap) => {
+                        if (!snap.empty) {
+                            preventiveSchedules = snap.docs.map(d => d.data());
+                            window.renderPreventive();
+                        }
+                    },
+                    (err) => {
+                        console.warn('Firestore preventive listener fallback ke mode lokal:', err.code || err.message);
+                        isCloudActive = false;
+                        if (syncEl) syncEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Mode Lokal Aktif`;
+                    }
+                );
+            } catch (err) {
+                console.error('Gagal menghubungkan Firestore:', err);
+                if (syncEl) syncEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Mode Lokal Aktif`;
+            }
+        }
+
+        // Render Tabel/Kartu Riwayat Servis Tim
+        let preventiveCardItems = [];
+
+        window.renderPreventive = function() {
+            const grid = document.getElementById('preventiveCardsGrid');
+            if (grid) {
+                const q = (document.getElementById('preventiveSearch')?.value || '').toLowerCase();
+                const techName = activeAccount ? activeAccount.name : 'Teknisi AC RS';
+
+                preventiveCardItems = preventiveSchedules
+                    .map(p => ({
+                        id: p.id,
+                        date: formatDisplayDateTime(p.date),
+                        asset: p.asset || 'AC-LOG',
+                        room: p.room || '-',
+                        task: p.task || '-',
+                        status: p.status || 'Terjadwal',
+                        tech: p.tech || techName,
+                        photoBefore: p.photoBefore || '',
+                        photoAfter: p.photoAfter || ''
+                    }))
+                    .filter(p =>
+                        p.room.toLowerCase().includes(q) ||
+                        p.asset.toLowerCase().includes(q) ||
+                        p.task.toLowerCase().includes(q) ||
+                        p.tech.toLowerCase().includes(q)
+                    );
+
+                grid.innerHTML = preventiveCardItems.length ? preventiveCardItems.map((p, idx) => `
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col justify-between gap-4">
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="bg-[#3A0353] text-white text-[10px] font-bold px-2.5 py-1 rounded-md tracking-wide">${p.id}</span>
+                                ${p.status === 'Selesai'
+                                    ? '<span class="bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold px-2.5 py-0.5 rounded-full">✓ Selesai</span>'
+                                    : `<button onclick="completePreventive('${p.id}')" class="bg-amber-50 border border-amber-200 text-amber-700 hover:bg-amber-100 text-[11px] font-semibold px-2.5 py-0.5 rounded-full transition-colors">Terjadwal • Tandai Selesai</button>`}
+                            </div>
+                            <div>
+                                <p class="text-[11px] text-slate-400">${p.date}</p>
+                                <h4 class="text-sm font-bold text-slate-800 mt-0.5">${p.room}</h4>
+                                <p class="text-xs text-slate-600 mt-0.5">${p.task}</p>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="relative h-28 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center">
+                                    ${p.photoBefore
+                                        ? `<img src="${p.photoBefore}" onclick="openPhotoLightbox(this.src, 'Foto Sebelum - ${p.room.replace(/'/g, "\\'")}')" class="w-full h-full object-cover cursor-zoom-in hover:opacity-90 transition-opacity" title="Klik untuk memperbesar" alt="Foto Sebelum">`
+                                        : `<span class="text-[10px] text-slate-400">Tanpa Foto Sebelum</span>`}
+                                    <span class="absolute bottom-2 left-2 bg-slate-800/85 text-white text-[10px] font-semibold px-2 py-0.5 rounded-md pointer-events-none">Sebelum</span>
+                                </div>
+                                <div class="relative h-28 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center">
+                                    ${p.photoAfter
+                                        ? `<img src="${p.photoAfter}" onclick="openPhotoLightbox(this.src, 'Foto Sesudah - ${p.room.replace(/'/g, "\\'")}')" class="w-full h-full object-cover cursor-zoom-in hover:opacity-90 transition-opacity" title="Klik untuk memperbesar" alt="Foto Sesudah">`
+                                        : `<span class="text-[10px] text-slate-400">Tanpa Foto Sesudah</span>`}
+                                    <span class="absolute bottom-2 left-2 bg-emerald-700/90 text-white text-[10px] font-semibold px-2 py-0.5 rounded-md pointer-events-none">Sesudah</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
+                            <span class="text-slate-500">Teknisi: <strong class="text-slate-800">${p.tech}</strong></span>
+                            <button type="button" onclick="openPreventivePreview(${idx})" class="font-semibold text-hospital-700 hover:text-hospital-800">Tinjau Detail →</button>
+                        </div>
+                    </div>
+                `).join('') : `<div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">Belum ada riwayat servis yang cocok.</div>`;
+            }
+            renderServicedDashboard();
+        };
+
+        window.openPreventivePreview = function(idx) {
+            const item = preventiveCardItems[idx];
+            if (!item) return;
+            document.getElementById('prevRoom').textContent = item.room;
+            document.getElementById('prevAsset').textContent = item.asset;
+            document.getElementById('prevTask').textContent = item.task;
+            document.getElementById('prevDate').textContent = item.date;
+            document.getElementById('prevTech').textContent = item.tech;
+            document.getElementById('prevStatus').textContent = item.status;
+
+            const pb = document.getElementById('prevPhotoBefore');
+            const pbEmpty = document.getElementById('prevPhotoBeforeEmpty');
+            if (item.photoBefore) {
+                pb.src = item.photoBefore;
+                pb.classList.remove('hidden');
+                pbEmpty.classList.add('hidden');
+            } else {
+                pb.classList.add('hidden');
+                pbEmpty.classList.remove('hidden');
+            }
+
+            const pa = document.getElementById('prevPhotoAfter');
+            const paEmpty = document.getElementById('prevPhotoAfterEmpty');
+            if (item.photoAfter) {
+                pa.src = item.photoAfter;
+                pa.classList.remove('hidden');
+                paEmpty.classList.add('hidden');
+            } else {
+                pa.classList.add('hidden');
+                paEmpty.classList.remove('hidden');
+            }
+
+            const m = document.getElementById('servicePreviewModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        };
+        let activeAccount = null;
+
+        // Deteksi otomatis nama perangkat HP teknisi
+        function detectDeviceLabel() {
+            const ua = navigator.userAgent || '';
+            if (/iPhone/i.test(ua)) return 'iPhone (iOS)';
+            if (/iPad/i.test(ua)) return 'iPad (iOS)';
+            if (/Android/i.test(ua)) {
+                const match = ua.match(/Android[^;]*;\s*([^)]+?)\s*(?:Build|\))/i);
+                if (match && match[1]) {
+                    return match[1].trim();
+                }
+                return 'HP Android';
+            }
+            if (/Windows/i.test(ua)) return 'Komputer Windows';
+            if (/Macintosh|Mac OS/i.test(ua)) return 'Mac / Komputer';
+            if (/Linux/i.test(ua)) return 'Perangkat Linux';
+            return 'Perangkat Teknisi';
+        }
+
+        function applyAccountToUI(name, role, deviceLabel) {
+            const initial = (name || 'T').trim().charAt(0).toUpperCase();
+            activeAccount = { name, role, initial, deviceLabel };
+
+            const sAvatar = document.getElementById('sidebarAvatar');
+            const sName = document.getElementById('activeUserName');
+            const sRole = document.getElementById('activeUserRoleBadge');
+            if (sAvatar) sAvatar.textContent = initial;
+            if (sName) sName.textContent = name;
+            if (sRole) sRole.textContent = role;
+
+            const pAvatar = document.getElementById('profileAvatar');
+            const pName = document.getElementById('profileName');
+            const pRole = document.getElementById('profileRole');
+            const pDevice = document.getElementById('profileDeviceLabel');
+            if (pAvatar) pAvatar.textContent = initial;
+            if (pName) pName.textContent = name;
+            if (pRole) pRole.textContent = role;
+            if (pDevice) pDevice.textContent = deviceLabel;
+        }
+
+        function initDeviceAccount() {
+            const deviceLabel = detectDeviceLabel();
+            const defaultName = `Teknisi • ${deviceLabel}`;
+            applyAccountToUI(defaultName, 'Teknisi Rumah Tangga', deviceLabel);
+        }
+
+        // Sidebar Toggle (Mobile)
+        window.toggleSidebar = function() {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            if (sidebar) sidebar.classList.toggle('-translate-x-full');
+            if (backdrop) backdrop.classList.toggle('hidden');
+        };
+
+        // Navigation
+        window.switchTab = function(tab) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            const targetView = document.getElementById(`view-${tab}`);
+            if (targetView) targetView.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('tab-active'));
+            const targetNav = document.getElementById(`nav-${tab}`);
+            if (targetNav) targetNav.classList.add('tab-active');
+
+            document.querySelectorAll('.bnav-btn').forEach(btn => btn.classList.remove('bottom-nav-active'));
+            const targetBNav = document.getElementById(`bnav-${tab}`);
+            if (targetBNav) targetBNav.classList.add('bottom-nav-active');
+
+            const titles = {
+                dashboard: 'Dashboard',
+                checklist: 'Servis Log',
+                komplain: 'Komplain Ruangan',
+                preventive: 'Riwayat Servis',
+                profil: 'Profil Teknisi'
+            };
+            const pageTitle = document.getElementById('pageTitle');
+            if (pageTitle) pageTitle.textContent = titles[tab] || 'Dashboard';
+
+            if (tab === 'checklist') {
+                updateServiceLogTime();
+                setTimeout(initSignaturePad, 50);
+            }
+
+            // Tutup sidebar otomatis di mobile setelah memilih menu
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            if (window.innerWidth < 1024 && sidebar && !sidebar.classList.contains('-translate-x-full')) {
+                sidebar.classList.add('-translate-x-full');
+                if (backdrop) backdrop.classList.add('hidden');
+            }
+        };
+
+        // === Servis Log Helpers (Waktu Otomatis, Preview Foto, Signature Pad) ===
+        function updateServiceLogTime() {
+            const el = document.getElementById('sl-time');
+            if (!el) return;
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
+            el.value = `${dateStr}, ${timeStr} WIB`;
+        }
+
+        window.previewServicePhoto = async function(input, previewId, placeholderId) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            try {
+                const compressedDataUrl = await compressImageFile(file);
+                const img = document.getElementById(previewId);
+                const ph = document.getElementById(placeholderId);
+                if (img) {
+                    img.src = compressedDataUrl;
+                    img.classList.remove('hidden');
+                }
+                if (ph) ph.classList.add('hidden');
+            } catch (err) {
+                console.error('Gagal memproses foto:', err);
+                window.showToast('Gagal memproses foto, silakan coba lagi.');
+            }
+        };
+
+        let sigCtx = null;
+        let isDrawingSig = false;
+        let sigHasInk = false;
+
+        function initSignaturePad() {
+            const canvas = document.getElementById('signatureCanvas');
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            const width = rect.width || 400;
+            const height = rect.height || 128;
+            if (canvas.width !== Math.floor(width)) {
+                canvas.width = width;
+                canvas.height = height;
+            }
+            sigCtx = canvas.getContext('2d');
+            sigCtx.lineWidth = 2;
+            sigCtx.lineCap = 'round';
+            sigCtx.strokeStyle = '#0f172a';
+
+            if (canvas.dataset.bound) return;
+            canvas.dataset.bound = '1';
+
+            const getPos = (e) => {
+                const r = canvas.getBoundingClientRect();
+                const pt = e.touches ? e.touches[0] : e;
+                return { x: pt.clientX - r.left, y: pt.clientY - r.top };
+            };
+
+            const startDraw = (e) => {
+                e.preventDefault();
+                isDrawingSig = true;
+                sigHasInk = true;
+                const p = getPos(e);
+                sigCtx.beginPath();
+                sigCtx.moveTo(p.x, p.y);
+            };
+            const draw = (e) => {
+                if (!isDrawingSig) return;
+                e.preventDefault();
+                const p = getPos(e);
+                sigCtx.lineTo(p.x, p.y);
+                sigCtx.stroke();
+            };
+            const stopDraw = () => {
+                isDrawingSig = false;
+            };
+
+            canvas.addEventListener('mousedown', startDraw);
+            canvas.addEventListener('mousemove', draw);
+            window.addEventListener('mouseup', stopDraw);
+            canvas.addEventListener('touchstart', startDraw, { passive: false });
+            canvas.addEventListener('touchmove', draw, { passive: false });
+            window.addEventListener('touchend', stopDraw);
+        }
+
+        window.clearSignature = function() {
+            const canvas = document.getElementById('signatureCanvas');
+            if (!canvas || !sigCtx) return;
+            sigCtx.clearRect(0, 0, canvas.width, canvas.height);
+            sigHasInk = false;
+        };
+
+        window.submitChecklist = async function(e) {
+            e.preventDefault();
+            const roomInput = document.getElementById('sl-room');
+            const room = roomInput.value.trim();
+            const karu = document.getElementById('sl-karu').value.trim();
+            const descRaw = document.getElementById('sl-desc').value.trim();
+            const extraRaw = (document.getElementById('sl-extra')?.value || '').trim();
+            const desc = extraRaw ? `${descRaw} | Tambahan (Penggantian/Lainnya): ${extraRaw}` : descRaw;
+            const now = new Date();
+            const dateStr = `${now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}, ${now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':')} WIB`;
+            const beforeImg = document.getElementById('beforePhotoPreview');
+            const afterImg = document.getElementById('afterPhotoPreview');
+            const photoBefore = (beforeImg && !beforeImg.classList.contains('hidden')) ? beforeImg.src : '';
+            const photoAfter = (afterImg && !afterImg.classList.contains('hidden')) ? afterImg.src : '';
+
+            if (!sigHasInk) {
+                window.showToast('Mohon lengkapi tanda tangan digital Karu terlebih dahulu.');
+                return;
+            }
+
+            const techName = activeAccount ? activeAccount.name : 'Teknisi Rumah Tangga';
+            const newId = `PM-${String(Math.floor(Math.random() * 900 + 100))}`;
+            const newLog = {
+                id: newId,
+                date: dateStr,
+                asset: 'AC-LOG',
+                room: `${room} (Karu: ${karu})`,
+                karu,
+                task: desc,
+                status: 'Selesai',
+                tech: techName,
+                photoBefore,
+                photoAfter
+            };
+
+            preventiveSchedules.unshift(newLog);
+            if (isCloudActive && db) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'preventive', newId), newLog);
+                } catch (err) {
+                    console.error('Gagal menyimpan log servis:', err);
+                }
+            }
+            await syncToGoogleSheet({
+                type: 'servis',
+                id: newId,
+                date: dateStr,
+                room,
+                karu,
+                tech: techName,
+                desc,
+                status: 'Selesai',
+                photoBefore,
+                photoAfter
+            });
+
+            // Tutup otomatis semua komplain aktif dengan nama ruangan yang sama
+            const normalizedRoom = room.toLowerCase();
+            const matchingTickets = tickets.filter(t =>
+                (t.room || '').trim().toLowerCase() === normalizedRoom &&
+                normalizeKomplainStatus(t.status) !== 'Selesai'
+            );
+
+            for (const ticket of matchingTickets) {
+                ticket.status = 'Selesai';
+                ticket.tech = techName;
+
+                if (isCloudActive && db) {
+                    try {
+                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tickets', ticket.id), {
+                            status: 'Selesai',
+                            tech: techName
+                        }, { merge: true });
+                    } catch (err) {
+                        console.error('Gagal menutup komplain di Firestore:', err);
+                    }
+                }
+
+                await syncToGoogleSheet({
+                    type: 'komplain',
+                    id: ticket.id,
+                    date: new Date().toLocaleString('id-ID'),
+                    room: ticket.room || room,
+                    issue: ticket.asset || '',
+                    note: ticket.issue || '',
+                    status: 'Selesai'
+                });
+            }
+
+            // Reset form, foto pratinjau, dan tanda tangan Karu
+            e.target.reset();
+            roomInput.readOnly = false;
+            document.getElementById('sl-photo-before').value = '';
+            document.getElementById('sl-photo-after').value = '';
+            if (beforeImg) { beforeImg.src = ''; beforeImg.classList.add('hidden'); }
+            if (afterImg) { afterImg.src = ''; afterImg.classList.add('hidden'); }
+            document.getElementById('beforePhotoPlaceholder')?.classList.remove('hidden');
+            document.getElementById('afterPhotoPlaceholder')?.classList.remove('hidden');
+            window.clearSignature();
+
+            window.renderTickets();
+            window.renderPreventive();
+            window.switchTab('preventive');
+
+            const closedNote = matchingTickets.length > 0
+                ? ` (${matchingTickets.length} komplain ${room} ditutup otomatis)`
+                : '';
+            window.showToast(`Laporan servis ${newId} berhasil disimpan!${closedNote}`);
+        };
+
+        window.advanceTicket = async function(id) {
+            const idx = tickets.findIndex(t => t.id === id);
+            if (idx === -1) return;
+            const current = normalizeKomplainStatus(tickets[idx].status);
+            const nextStatus = current === 'Selesai' ? 'On Progress' : 'Selesai';
+            const techName = activeAccount ? activeAccount.name : 'Teknisi Rumah Tangga';
+            tickets[idx].status = nextStatus;
+            tickets[idx].tech = techName;
+
+            if (isCloudActive && db) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tickets', id), {
+                        status: nextStatus,
+                        tech: techName
+                    }, { merge: true });
+                } catch (err) {
+                    console.error('Gagal memperbarui status tiket:', err);
+                }
+            }
+            await syncToGoogleSheet({
+                type: 'komplain',
+                id: tickets[idx].id,
+                date: new Date().toLocaleString('id-ID'),
+                room: tickets[idx].room || '',
+                issue: tickets[idx].asset || '',
+                note: tickets[idx].issue || '',
+                status: nextStatus
+            });
+            window.renderTickets();
+            window.showToast(`Status komplain ${tickets[idx].room} diubah menjadi ${nextStatus}`);
+        };
+
+        // Ekspor Daftar Komplain Kendala Ruangan / Bangsal ke PDF
+        window.exportKomplainPDF = function() {
+            const q = (document.getElementById('komplainSearch')?.value || '').toLowerCase();
+            const items = tickets.filter(t =>
+                (t.room || '').toLowerCase().includes(q) ||
+                (t.asset || '').toLowerCase().includes(q) ||
+                (t.issue || '').toLowerCase().includes(q)
+            );
+            if (!items.length) {
+                window.showToast('Tidak ada data komplain ruangan untuk diekspor.');
+                return;
+            }
+            const printWin = window.open('', '_blank', 'width=950,height=680');
+            if (!printWin) {
+                window.showToast('Popup diblokir browser. Izinkan popup untuk ekspor PDF.');
+                return;
+            }
+            const printedAt = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
+            const progCount = items.filter(t => normalizeKomplainStatus(t.status) === 'On Progress').length;
+            const doneCount = items.filter(t => normalizeKomplainStatus(t.status) === 'Selesai').length;
+
+            const rowsHtml = items.map((t, i) => {
+                const status = normalizeKomplainStatus(t.status);
+                const badgeBg = status === 'Selesai' ? '#d1fae5' : '#fef3c7';
+                const badgeColor = status === 'Selesai' ? '#047857' : '#b45309';
+                return `
+                    <tr>
+                        <td style="text-align:center;">${i + 1}</td>
+                        <td><strong>${t.id || '-'}</strong></td>
+                        <td><strong>${t.room || '-'}</strong></td>
+                        <td>${t.asset || '-'}</td>
+                        <td>${t.issue || '-'}</td>
+                        <td style="text-align:center;">
+                            <span style="padding:2px 8px;border-radius:12px;font-size:10px;font-weight:600;background:${badgeBg};color:${badgeColor};">
+                                ${status}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            printWin.document.write(`
+                <!DOCTYPE html>
+                <html lang="id">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Laporan Komplain Kendala Ruangan - SIM-AC RS</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; color: #1e293b; margin: 24px; }
+                        .header { border-bottom: 3px solid #3A0353; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; }
+                        .header h1 { margin: 0; font-size: 20px; color: #3A0353; }
+                        .header p { margin: 4px 0 0; font-size: 12px; color: #64748b; }
+                        .summary { display: flex; gap: 12px; margin-bottom: 16px; font-size: 11px; }
+                        .summary span { background: #f8f2f9; border: 1px solid #d4c3d9; padding: 6px 12px; border-radius: 6px; }
+                        table { width: 100%; border-collapse: collapse; font-size: 11px; }
+                        th { background: #3A0353; color: #ffffff; padding: 8px 6px; text-align: left; }
+                        td { border: 1px solid #cbd5e1; padding: 7px 6px; vertical-align: top; }
+                        tr:nth-child(even) td { background: #f8fafc; }
+                        .footer { display: flex; justify-content: space-between; margin-top: 26px; font-size: 11px; }
+                        @page { size: landscape; margin: 12mm; }
+                        @media print { body { margin: 0; } }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <div>
+                            <h1>LAPORAN KOMPLAIN KENDALA RUANGAN / BANGSAL</h1>
+                            <p>SIM-AC RS • Rumah Tangga RSDA</p>
+                        </div>
+                        <div style="text-align:right;font-size:11px;color:#475569;">
+                            Dicetak: ${printedAt}<br>
+                            Dicetak oleh: <strong>${activeAccount ? activeAccount.name : 'Teknisi'}</strong>
+                        </div>
+                    </div>
+                    <div class="summary">
+                        <span>Total Komplain: <strong>${items.length}</strong></span>
+                        <span>On Progress: <strong>${progCount}</strong></span>
+                        <span>Selesai: <strong>${doneCount}</strong></span>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width:32px;text-align:center;">No</th>
+                                <th style="width:110px;">ID Tiket</th>
+                                <th style="width:170px;">Ruangan / Bangsal</th>
+                                <th style="width:150px;">Jenis Kendala</th>
+                                <th>Keterangan Keluhan</th>
+                                <th style="width:90px;text-align:center;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                    <div class="footer">
+                        <div style="text-align:center;min-width:220px;">
+                            <div>&nbsp;</div>
+                            <div style="font-weight:600;margin-bottom:54px;">Koordinator Teknisi AC</div>
+                            <div>( ........................................ )</div>
+                        </div>
+                        <div style="text-align:center;min-width:220px;">
+                            <div>${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+                            <div style="font-weight:600;margin-top:4px;">Mengetahui,</div>
+                            <div style="font-weight:600;margin-bottom:54px;">Ka. Sub. Bag. Rumah Tangga</div>
+                            <div>( ........................................ )</div>
+                        </div>
+                    </div>
+                    <script>
+                        setTimeout(function() {
+                            window.print();
+                            setTimeout(function() { window.close(); }, 300);
+                        }, 250);
+                    <\/script>
+                </body>
+                </html>
+            `);
+            printWin.document.close();
+            window.showToast('Menyiapkan laporan PDF Komplain Ruangan...');
+        };
+
+        window.submitKomplainForm = async function(e) {
+            e.preventDefault();
+            const room = document.getElementById('kp-room').value.trim();
+            const type = document.getElementById('kp-type').value;
+            const desc = document.getElementById('kp-desc').value.trim();
+            const newId = `TKT-2612-${String(Math.floor(Math.random() * 90 + 10))}`;
+            const newTicket = {
+                id: newId,
+                asset: type,
+                room: room,
+                issue: desc,
+                priority: 'Menengah',
+                sla: '≤ 1 jam',
+                status: 'On Progress',
+                tech: 'Belum Ditugaskan',
+                createdAt: Date.now()
+            };
+
+            tickets.unshift(newTicket);
+            if (isCloudActive && db) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tickets', newId), newTicket);
+                } catch (err) {
+                    console.error('Gagal menyimpan komplain:', err);
+                }
+            }
+            await syncToGoogleSheet({
+                type: 'komplain',
+                id: newId,
+                date: new Date().toLocaleString('id-ID'),
+                room,
+                issue: type,
+                note: desc,
+                status: 'On Progress'
+            });
+            e.target.reset();
+            window.renderTickets();
+            window.showToast(`Komplain untuk ${room} berhasil dikirim!`);
+        };
+
+        // Render Daftar Aset & QR Code
+        window.renderAssets = function() {
+            const grid = document.getElementById('assetsGrid');
+            if (!grid) return;
+            const q = (document.getElementById('assetSearch')?.value || '').toLowerCase();
+            const filtered = assets.filter(a =>
+                a.id.toLowerCase().includes(q) ||
+                a.room.toLowerCase().includes(q) ||
+                a.type.toLowerCase().includes(q) ||
+                a.brand.toLowerCase().includes(q)
+            );
+            grid.innerHTML = filtered.map(a => `
+                <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <h4 class="font-bold text-slate-800 text-sm">${a.id}</h4>
+                                <p class="text-xs text-slate-500">${a.room}</p>
+                            </div>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${a.zone === 'Kritis' ? 'bg-red-100 text-red-700' : a.zone === 'Semi-Kritis' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}">${a.zone}</span>
+                        </div>
+                        <div class="mt-3 text-xs text-slate-600 space-y-1">
+                            <p><i class="fa-solid fa-tag w-4 text-slate-400"></i> ${a.brand} • ${a.type}</p>
+                            <p><i class="fa-solid fa-bolt w-4 text-slate-400"></i> Kapasitas: ${a.cap}</p>
+                        </div>
+                    </div>
+                    <button onclick="openQrModal('${a.id}', '${a.room}')" class="w-full text-xs font-medium bg-hospital-50 hover:bg-hospital-100 text-hospital-700 py-2 rounded-lg transition-colors">
+                        <i class="fa-solid fa-qrcode mr-1"></i> QR Code
+                    </button>
+                </div>
+            `).join('');
+        };
+
+        // Render Jadwal Preventif & Area yang Sudah Diservis
+        let servicedPreviewItems = [];
+
+        function renderServicedDashboard() {
+            updateAdminStats();
+            const servicedBody = document.getElementById('dashboardServicedBody');
+            if (!servicedBody) return;
+            servicedPreviewItems = preventiveSchedules
+                .filter(p => p.status === 'Selesai')
+                .map(p => ({
+                    room: p.room,
+                    asset: p.asset,
+                    task: p.task,
+                    status: 'Selesai',
+                    date: p.date || 'Selesai',
+                    tech: p.tech || (activeAccount ? activeAccount.name : 'Teknisi Rumah Tangga'),
+                    photoBefore: p.photoBefore || '',
+                    photoAfter: p.photoAfter || ''
+                }))
+                .slice(0, 5);
+            servicedBody.innerHTML = servicedPreviewItems.length ? servicedPreviewItems.map((item, idx) => `
+                <tr onclick="openServicePreview(${idx})" class="hover:bg-hospital-50/70 cursor-pointer transition-colors" title="Klik untuk pratinjau pekerjaan">
+                    <td class="px-5 py-3">
+                        <div class="font-semibold text-slate-800 text-xs">${item.room}</div>
+                        <div class="text-[11px] text-slate-500">${item.asset}</div>
+                    </td>
+                    <td class="px-5 py-3 text-xs text-slate-600">${item.task}</td>
+                    <td class="px-5 py-3">
+                        <span class="text-emerald-600 font-semibold text-xs flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ${item.status}
+                        </span>
+                    </td>
+                </tr>
+            `).join('') : `<tr><td colspan="3" class="px-5 py-4 text-center text-xs text-slate-400">Belum ada area yang selesai diservis.</td></tr>`;
+        }
+
+        window.openServicePreview = function(idx) {
+            const item = servicedPreviewItems[idx];
+            if (!item) return;
+            document.getElementById('prevRoom').textContent = item.room;
+            document.getElementById('prevAsset').textContent = item.asset;
+            document.getElementById('prevTask').textContent = item.task;
+            document.getElementById('prevDate').textContent = item.date;
+            document.getElementById('prevTech').textContent = item.tech;
+            document.getElementById('prevStatus').textContent = item.status;
+
+            const pb = document.getElementById('prevPhotoBefore');
+            const pbEmpty = document.getElementById('prevPhotoBeforeEmpty');
+            if (item.photoBefore) {
+                pb.src = item.photoBefore;
+                pb.classList.remove('hidden');
+                pbEmpty.classList.add('hidden');
+            } else {
+                pb.classList.add('hidden');
+                pbEmpty.classList.remove('hidden');
+            }
+
+            const pa = document.getElementById('prevPhotoAfter');
+            const paEmpty = document.getElementById('prevPhotoAfterEmpty');
+            if (item.photoAfter) {
+                pa.src = item.photoAfter;
+                pa.classList.remove('hidden');
+                paEmpty.classList.add('hidden');
+            } else {
+                pa.classList.add('hidden');
+                paEmpty.classList.remove('hidden');
+            }
+
+            const m = document.getElementById('servicePreviewModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        };
+
+        // Ekspor Riwayat Servis Tim ke PDF melalui jendela cetak laporan rapi
+        function normalizePhotoUrl(url) {
+            const raw = String(url || '').trim();
+            if (!raw) return '';
+            if (raw.startsWith('data:image/')) return raw;
+            const driveMatch = raw.match(/(?:\/file\/d\/|id=|\/open\?id=)([a-zA-Z0-9_-]{20,})/);
+            if (driveMatch && driveMatch[1]) {
+                return `https://drive.google.com/thumbnail?id=${driveMatch[1]}&sz=w1000`;
+            }
+            return raw;
+        }
+
+        window.exportPreventivePDF = function() {
+            const items = preventiveCardItems.length ? preventiveCardItems : preventiveSchedules;
+            if (!items.length) {
+                window.showToast('Tidak ada data riwayat servis untuk diekspor.');
+                return;
+            }
+            const printWin = window.open('', '_blank', 'width=900,height=650');
+            if (!printWin) {
+                window.showToast('Popup diblokir browser. Izinkan popup untuk ekspor PDF.');
+                return;
+            }
+            const printedAt = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
+            const rowsHtml = items.map((p, i) => {
+                let roomName = p.room || '-';
+                let karuName = p.karu || '-';
+                const karuMatch = roomName.match(/^(.*?)\s*\(Karu:\s*([^)]+)\)\s*$/i);
+                if (karuMatch) {
+                    roomName = karuMatch[1].trim();
+                    karuName = karuMatch[2].trim();
+                }
+                let taskText = String(p.task || '-');
+                let extraText = '-';
+                const extraSplit = taskText.split(/\s*\|\s*Tambahan\s*\(Penggantian\/Lainnya\):\s*/i);
+                if (extraSplit.length > 1) {
+                    taskText = extraSplit[0].trim() || '-';
+                    extraText = extraSplit.slice(1).join(' | ').trim() || '-';
+                }
+                const photoBeforeUrl = normalizePhotoUrl(p.photoBefore);
+                const photoAfterUrl = normalizePhotoUrl(p.photoAfter);
+                return `
+                <tr>
+                    <td style="text-align:center;">${i + 1}</td>
+                    <td>${formatDisplayDateTime(p.date)}</td>
+                    <td><strong>${roomName}</strong></td>
+                    <td>${karuName}</td>
+                    <td>${taskText}</td>
+                    <td>${extraText}</td>
+                    <td>${p.tech || '-'}</td>
+                    <td style="text-align:center;">
+                        ${photoBeforeUrl
+                            ? `<img src="${photoBeforeUrl}" referrerpolicy="no-referrer" alt="Sebelum" style="width:90px;height:68px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;" />`
+                            : `<span style="font-size:10px;color:#94a3b8;">-</span>`}
+                    </td>
+                    <td style="text-align:center;">
+                        ${photoAfterUrl
+                            ? `<img src="${photoAfterUrl}" referrerpolicy="no-referrer" alt="Sesudah" style="width:90px;height:68px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;" />`
+                            : `<span style="font-size:10px;color:#94a3b8;">-</span>`}
+                    </td>
+                    <td style="text-align:center;">
+                        <span style="padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;background:${p.status === 'Selesai' ? '#d1fae5' : '#fef3c7'};color:${p.status === 'Selesai' ? '#047857' : '#b45309'};">
+                            ${p.status || 'Terjadwal'}
+                        </span>
+                    </td>
+                </tr>
+            `;
+            }).join('');
+
+            printWin.document.write(`
+                <!DOCTYPE html>
+                <html lang="id">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Laporan Riwayat Servis AC - SIM-AC RS</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; color: #1e293b; margin: 24px; }
+                        .header { border-bottom: 3px solid #3A0353; padding-bottom: 12px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-end; }
+                        .header h1 { margin: 0; font-size: 20px; color: #3A0353; }
+                        .header p { margin: 4px 0 0; font-size: 12px; color: #64748b; }
+                        table { width: 100%; border-collapse: collapse; font-size: 11px; }
+                        th { background: #3A0353; color: #ffffff; padding: 8px 6px; text-align: left; }
+                        td { border: 1px solid #cbd5e1; padding: 7px 6px; vertical-align: middle; }
+                        tr:nth-child(even) td { background: #f8fafc; }
+                        .footer { margin-top: 24px; font-size: 11px; color: #64748b; display: flex; justify-content: space-between; }
+                        @page { size: landscape; margin: 12mm; }
+                        @media print { body { margin: 0; } img { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <div>
+                            <h1>LAPORAN RIWAYAT SERVIS AC</h1>
+                            <p>SIM-AC RS • Teknisi Rumah Tangga</p>
+                        </div>
+                        <div style="text-align:right;font-size:11px;color:#475569;">
+                            Dicetak: ${printedAt}<br>
+                            Total Data: <strong>${items.length}</strong>
+                        </div>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width:32px;text-align:center;">No</th>
+                                <th style="width:82px;">Tanggal</th>
+                                <th>Ruangan / Unit</th>
+                                <th style="width:110px;">Nama Karu</th>
+                                <th>Uraian Pekerjaan</th>
+                                <th style="width:130px;">Ket. Tambahan (Penggantian/Lainnya)</th>
+                                <th style="width:100px;">Nama Teknisi</th>
+                                <th style="width:96px;text-align:center;">Foto Sebelum</th>
+                                <th style="width:96px;text-align:center;">Foto Sesudah</th>
+                                <th style="width:72px;text-align:center;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rowsHtml}
+                        </tbody>
+                    </table>
+                    <div class="footer" style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 24px;">
+                        <div style="text-align:center;min-width:220px;">
+                            <div style="font-size:11px;color:#475569;margin-bottom:4px;">&nbsp;</div>
+                            <div style="font-weight:600;color:#1e293b;">&nbsp;</div>
+                            <div style="font-weight:600;color:#1e293b;">Koordinator Teknisi AC</div>
+                            <div style="height:64px;border:1px dashed #94a3b8;border-radius:6px;margin:8px 0;"></div>
+                            <div style="font-size:10px;color:#64748b;">( ........................................ )</div>
+                        </div>
+                        <div style="text-align:center;min-width:220px;">
+                            <div style="font-size:11px;color:#475569;margin-bottom:4px;">${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+                            <div style="font-weight:600;color:#1e293b;">Mengetahui,</div>
+                            <div style="font-weight:600;color:#1e293b;">Ka. Sub. Bag. Rumah Tangga</div>
+                            <div style="height:64px;border:1px dashed #94a3b8;border-radius:6px;margin:8px 0;"></div>
+                            <div style="font-size:10px;color:#64748b;">( ........................................ )</div>
+                        </div>
+                    </div>
+                    <script>
+                        (async function() {
+                            const imgs = Array.from(document.images);
+                            await Promise.all(imgs.map((img) => new Promise((resolve) => {
+                                if (img.complete && img.naturalWidth > 0) return resolve();
+                                const timer = setTimeout(resolve, 4000);
+                                img.onload = () => { clearTimeout(timer); resolve(); };
+                                img.onerror = () => { clearTimeout(timer); resolve(); };
+                            })));
+                            setTimeout(function() {
+                                window.print();
+                                setTimeout(function() { window.close(); }, 300);
+                            }, 350);
+                        })();
+                    <\/script>
+                </body>
+                </html>
+            `);
+            printWin.document.close();
+            window.showToast('Menyiapkan laporan PDF Riwayat Servis...');
+        };
+        window.closeServicePreview = function() {
+            const m = document.getElementById('servicePreviewModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        };
+
+        window.openPhotoLightbox = function(src, caption) {
+            if (!src) return;
+            const lb = document.getElementById('photoLightbox');
+            document.getElementById('lightboxImg').src = src;
+            document.getElementById('lightboxCaption').textContent = caption || 'Pratinjau Foto';
+            lb.classList.remove('hidden');
+            lb.classList.add('flex');
+        };
+
+        window.closePhotoLightbox = function() {
+            const lb = document.getElementById('photoLightbox');
+            lb.classList.add('hidden');
+            lb.classList.remove('flex');
+        };
+
+        window.completePreventive = async function(id) {
+            const idx = preventiveSchedules.findIndex(p => p.id === id);
+            if (idx === -1) return;
+            preventiveSchedules[idx].status = 'Selesai';
+            if (isCloudActive && db) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'preventive', id), { status: 'Selesai' }, { merge: true });
+                } catch (e) {
+                    console.error('Gagal update jadwal preventif:', e);
+                }
+            }
+            window.renderPreventive();
+            window.showToast(`Jadwal ${id} ditandai Selesai`);
+        };
+
+        // Modal Lapor Kerusakan
+        window.openReportModal = function() {
+            const m = document.getElementById('reportModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        };
+        window.closeReportModal = function() {
+            const m = document.getElementById('reportModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        };
+
+        window.submitTicket = async function(e) {
+            e.preventDefault();
+            const [asset, room, priority] = document.getElementById('modal-asset').value.split('|');
+            const issue = document.getElementById('modal-issue').value;
+            const sla = priority === 'Kritis' ? '≤ 15 mnt' : priority === 'Menengah' ? '≤ 1 jam' : '≤ 4 jam';
+            const newId = `TKT-2612-${String(Math.floor(Math.random() * 90 + 10))}`;
+            const newTicket = { id: newId, asset, room, issue, priority, sla, status: 'Open', tech: 'Belum Ditugaskan', createdAt: Date.now() };
+
+            tickets.unshift(newTicket);
+            if (isCloudActive && db) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tickets', newId), newTicket);
+                } catch (err) {
+                    console.error('Gagal menyimpan tiket:', err);
+                }
+            }
+            document.getElementById('modal-issue').value = '';
+            window.closeReportModal();
+            window.renderTickets();
+            window.showToast(`Laporan ${newId} berhasil dikirim!`);
+        };
+
+        window.openQrModal = function(id, room) {
+            document.getElementById('qrAssetId').textContent = id;
+            document.getElementById('qrAssetRoom').textContent = room;
+            const m = document.getElementById('qrModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        };
+        window.closeQrModal = function() {
+            const m = document.getElementById('qrModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        };
+
+        // Start App
+        initDeviceAccount();
+        initCloudSync();
+
+        // Splash Screen: langsung masuk Dashboard jika sesi login sudah tersimpan
+        setTimeout(() => {
+            const splash = document.getElementById('splashScreen');
+            if (splash) {
+                splash.classList.add('opacity-0');
+                setTimeout(() => splash.classList.add('hidden'), 500);
+            }
+
+            let savedSession = null;
+            try {
+                const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+                if (raw) savedSession = JSON.parse(raw);
+            } catch (err) {
+                console.warn('Gagal membaca sesi login:', err);
+            }
+
+            const overlay = document.getElementById('loginOverlay');
+            if (savedSession && savedSession.name) {
+                const roleVal = savedSession.role === 'admin' ? 'admin' : 'teknisi';
+                const roleLabel = savedSession.roleLabel || (roleVal === 'admin' ? 'ADMIN' : 'Teknisi Rumah Tangga');
+                applyAccountToUI(savedSession.name, roleLabel, detectDeviceLabel());
+
+                const adminBar = document.getElementById('adminMonitorBar');
+                if (adminBar) {
+                    if (roleVal === 'admin') {
+                        adminBar.classList.remove('hidden');
+                        updateAdminStats();
+                        startAdminAutoSync();
+                    } else {
+                        adminBar.classList.add('hidden');
+                        clearInterval(adminSyncTimer);
+                    }
+                }
+
+                if (overlay) {
+                    overlay.classList.add('hidden');
+                    overlay.classList.remove('flex');
+                }
+                window.switchTab('dashboard');
+            } else if (overlay) {
+                overlay.classList.remove('hidden');
+                overlay.classList.add('flex');
+            }
+        }, 1200);
+    </script>
+</body>
+</html>
