@@ -1087,40 +1087,46 @@
                     roomName = karuMatch[1].trim();
                     karuName = karuMatch[2].trim();
                 }
+                let taskText = String(p.task || '-');
+                let extraText = '-';
+                const extraSplit = taskText.split(/\s*\|\s*Tambahan\s*\(Penggantian\/Lainnya\):\s*/i);
+                if (extraSplit.length > 1) {
+                    taskText = extraSplit[0].trim() || '-';
+                    extraText = extraSplit.slice(1).join(' | ').trim() || '-';
+                }
                 return `
                     <tr>
                         <td style="text-align:center;">${i + 1}</td>
                         <td>${p.date || '-'}</td>
                         <td><strong>${roomName}</strong></td>
                         <td>${karuName}</td>
-                        <td>${p.task || '-'}</td>
+                        <td>${taskText}</td>
+                        <td>${extraText}</td>
                         <td>${p.tech || '-'}</td>
                         <td style="text-align:center;">${p.status || 'Terjadwal'}</td>
                     </tr>
                 `;
-            }).join('') : `<tr><td colspan="7" style="text-align:center;color:#94a3b8;">Belum ada data riwayat servis.</td></tr>`;
+            }).join('') : `<tr><td colspan="8" style="text-align:center;color:#94a3b8;">Belum ada data riwayat servis.</td></tr>`;
 
             printWin.document.write(`
                 <!DOCTYPE html>
                 <html lang="id">
                 <head>
                     <meta charset="UTF-8">
-                    <title>Laporan Pantau Kantor ADMIN - SIM-AC RS</title>
+                    <title>Laporan Monitoring ADMIN - SIM-AC RS</title>
                     <style>
                         body { font-family: Arial, sans-serif; color: #1e293b; margin: 24px; }
                         .header { border-bottom: 3px solid #3A0353; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; }
                         .header h1 { margin: 0; font-size: 20px; color: #3A0353; }
                         .header p { margin: 4px 0 0; font-size: 12px; color: #64748b; }
-                        .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
-                        .kpi-card { border: 1px solid #d4c3d9; background: #f8f2f9; border-radius: 8px; padding: 10px 12px; }
-                        .kpi-card .label { font-size: 10px; color: #64748b; text-transform: uppercase; }
-                        .kpi-card .value { font-size: 20px; font-weight: bold; color: #3A0353; margin-top: 2px; }
-                        h2 { font-size: 13px; color: #3A0353; margin: 16px 0 8px; text-transform: uppercase; }
-                        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 14px; }
-                        th { background: #3A0353; color: #fff; padding: 7px 6px; text-align: left; }
-                        td { border: 1px solid #cbd5e1; padding: 6px; vertical-align: top; }
+                        h2 { font-size: 13px; color: #3A0353; margin: 18px 0 8px; }
+                        .summary { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; font-size: 11px; }
+                        .summary span { background: #f8f2f9; border: 1px solid #d4c3d9; padding: 6px 12px; border-radius: 6px; }
+                        table { width: 100%; border-collapse: collapse; font-size: 11px; }
+                        th { background: #3A0353; color: #ffffff; padding: 8px 6px; text-align: left; }
+                        td { border: 1px solid #cbd5e1; padding: 7px 6px; vertical-align: top; }
                         tr:nth-child(even) td { background: #f8fafc; }
-                        .footer { display: flex; justify-content: space-between; margin-top: 24px; font-size: 11px; }
+                        .footer { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 26px; font-size: 11px; }
                         @page { size: landscape; margin: 12mm; }
                         @media print { body { margin: 0; } }
                     </style>
@@ -1128,40 +1134,26 @@
                 <body>
                     <div class="header">
                         <div>
-                            <h1>LAPORAN MONITORING ADMIN • SIM-AC RS</h1>
-                            <p>Mode Pantau Kantor • Rumah Tangga RSDA</p>
+                            <h1>LAPORAN MONITORING KANTOR • ADMIN</h1>
+                            <p>SIM-AC RS • Rumah Tangga RSDA</p>
                         </div>
                         <div style="text-align:right;font-size:11px;color:#475569;">
                             Dicetak: ${printedAt}<br>
                             Dicetak oleh: <strong>${activeAccount ? activeAccount.name : 'ADMIN'}</strong>
                         </div>
                     </div>
-
-                    <div class="kpi-grid">
-                        <div class="kpi-card">
-                            <div class="label">Total Komplain</div>
-                            <div class="value">${totalCount}</div>
-                        </div>
-                        <div class="kpi-card">
-                            <div class="label">On Progress</div>
-                            <div class="value">${progCount}</div>
-                        </div>
-                        <div class="kpi-card">
-                            <div class="label">Komplain Selesai</div>
-                            <div class="value">${doneCount}</div>
-                        </div>
-                        <div class="kpi-card">
-                            <div class="label">Total Servis Selesai</div>
-                            <div class="value">${servicedCount}</div>
-                        </div>
+                    <div class="summary">
+                        <span>Total Komplain: <strong>${totalCount}</strong></span>
+                        <span>On Progress: <strong>${progCount}</strong></span>
+                        <span>Komplain Selesai: <strong>${doneCount}</strong></span>
+                        <span>Total Servis Selesai: <strong>${servicedCount}</strong></span>
                     </div>
-
                     <h2>1. Daftar Komplain Ruangan</h2>
                     <table>
                         <thead>
                             <tr>
                                 <th style="width:32px;text-align:center;">No</th>
-                                <th style="width:180px;">Ruangan / Bangsal</th>
+                                <th style="width:170px;">Ruangan / Bangsal</th>
                                 <th style="width:150px;">Jenis Kendala</th>
                                 <th>Keterangan Keluhan</th>
                                 <th style="width:90px;text-align:center;">Status</th>
@@ -1169,23 +1161,22 @@
                         </thead>
                         <tbody>${komplainRows}</tbody>
                     </table>
-
                     <h2>2. Riwayat Servis Tim</h2>
                     <table>
                         <thead>
                             <tr>
                                 <th style="width:32px;text-align:center;">No</th>
-                                <th style="width:90px;">Tanggal</th>
-                                <th style="width:160px;">Ruangan / Unit</th>
-                                <th style="width:130px;">Nama Karu</th>
+                                <th style="width:105px;">Tanggal</th>
+                                <th style="width:140px;">Ruangan / Unit</th>
+                                <th style="width:110px;">Nama Karu</th>
                                 <th>Uraian Pekerjaan</th>
-                                <th style="width:120px;">Teknisi</th>
+                                <th style="width:140px;">Ket. Tambahan (Penggantian/Lainnya)</th>
+                                <th style="width:100px;">Teknisi</th>
                                 <th style="width:80px;text-align:center;">Status</th>
                             </tr>
                         </thead>
                         <tbody>${servisRows}</tbody>
                     </table>
-
                     <div class="footer">
                         <div style="text-align:center;min-width:220px;">
                             <div>&nbsp;</div>
@@ -1209,711 +1200,7 @@
                 </html>
             `);
             printWin.document.close();
-            window.showToast('Menyiapkan laporan PDF Mode Pantau Kantor...');
-        };
-
-        function compressImageFile(file, maxWidth = 1200, quality = 0.78) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
-                        const canvas = document.createElement('canvas');
-                        canvas.width = Math.round(img.width * scale);
-                        canvas.height = Math.round(img.height * scale);
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                        resolve(canvas.toDataURL('image/jpeg', quality));
-                    };
-                    img.onerror = reject;
-                    img.src = e.target.result;
-                };
-                reader.onerror = reject;
-                reader.readAsDataURL(file);
-            });
-        }
-
-        window.handleLogin = function(e) {
-            e.preventDefault();
-            const roleVal = document.querySelector('input[name="loginRole"]:checked')?.value || 'teknisi';
-            const nameInput = (document.getElementById('loginName')?.value || '').trim();
-            const pwdInput = document.getElementById('loginPassword')?.value || '';
-            const errEl = document.getElementById('loginError');
-            if (!nameInput) {
-                if (errEl) {
-                    errEl.textContent = 'Mohon masukkan nama pengguna.';
-                    errEl.classList.remove('hidden');
-                }
-                return;
-            }
-            if (roleVal === 'admin' && pwdInput !== ADMIN_PASSWORD) {
-                if (errEl) {
-                    errEl.textContent = 'Password ADMIN salah. Silakan coba lagi.';
-                    errEl.classList.remove('hidden');
-                }
-                return;
-            }
-            if (errEl) errEl.classList.add('hidden');
-            const roleLabel = roleVal === 'admin' ? 'ADMIN' : 'Teknisi Rumah Tangga';
-            applyAccountToUI(nameInput, roleLabel, detectDeviceLabel());
-
-            try {
-                localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
-                    name: nameInput,
-                    role: roleVal,
-                    roleLabel
-                }));
-            } catch (err) {
-                console.warn('Gagal menyimpan sesi login:', err);
-            }
-
-            const adminBar = document.getElementById('adminMonitorBar');
-            if (adminBar) {
-                if (roleVal === 'admin') {
-                    adminBar.classList.remove('hidden');
-                    updateAdminStats();
-                    startAdminAutoSync();
-                    pullFromGoogleSheet();
-                } else {
-                    adminBar.classList.add('hidden');
-                    clearInterval(adminSyncTimer);
-                }
-            }
-
-            const overlay = document.getElementById('loginOverlay');
-            if (overlay) {
-                overlay.classList.add('hidden');
-                overlay.classList.remove('flex');
-            }
-            window.switchTab('dashboard');
-            window.renderPreventive();
-            window.showToast(roleVal === 'admin' ? `Mode Pantau Aktif: ${nameInput}` : `Selamat datang, ${nameInput}`);
-        };
-
-        window.handleLogout = function() {
-            try {
-                localStorage.removeItem(SESSION_STORAGE_KEY);
-            } catch (err) {
-                console.warn('Gagal menghapus sesi login:', err);
-            }
-            clearInterval(adminSyncTimer);
-            const adminBar = document.getElementById('adminMonitorBar');
-            if (adminBar) adminBar.classList.add('hidden');
-
-            const nameInput = document.getElementById('loginName');
-            const pwdInput = document.getElementById('loginPassword');
-            if (nameInput) nameInput.value = '';
-            if (pwdInput) pwdInput.value = '';
-
-            const overlay = document.getElementById('loginOverlay');
-            if (overlay) {
-                overlay.classList.remove('hidden');
-                overlay.classList.add('flex');
-            }
-            window.showToast('Anda telah keluar dari akun.');
-        };
-
-        async function initCloudSync() {
-            const syncEl = document.getElementById('syncStatus');
-            window.renderTickets();
-            window.renderAssets();
-            window.renderPreventive();
-            pullFromGoogleSheet();
-            startAdminAutoSync();
-
-            if (!firebaseConfig) {
-                if (syncEl) syncEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Google Sheets Aktif`;
-                return;
-            }
-            try {
-                const app = initializeApp(firebaseConfig);
-                auth = getAuth(app);
-                db = getFirestore(app);
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
-                }
-                isCloudActive = true;
-                if (syncEl) syncEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Sync Live • Semua HP`;
-
-                onSnapshot(
-                    collection(db, 'artifacts', appId, 'public', 'data', 'tickets'),
-                    (snap) => {
-                        if (!snap.empty) {
-                            tickets = snap.docs.map(d => d.data()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-                            window.renderTickets();
-                        }
-                    },
-                    (err) => {
-                        console.warn('Firestore tickets listener fallback ke mode lokal:', err.code || err.message);
-                        isCloudActive = false;
-                        if (syncEl) syncEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Mode Lokal Aktif`;
-                    }
-                );
-                onSnapshot(
-                    collection(db, 'artifacts', appId, 'public', 'data', 'preventive'),
-                    (snap) => {
-                        if (!snap.empty) {
-                            preventiveSchedules = snap.docs.map(d => d.data());
-                            window.renderPreventive();
-                        }
-                    },
-                    (err) => {
-                        console.warn('Firestore preventive listener fallback ke mode lokal:', err.code || err.message);
-                        isCloudActive = false;
-                        if (syncEl) syncEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Mode Lokal Aktif`;
-                    }
-                );
-            } catch (err) {
-                console.error('Gagal menghubungkan Firestore:', err);
-                if (syncEl) syncEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Mode Lokal Aktif`;
-            }
-        }
-
-        // Render Tabel/Kartu Riwayat Servis Tim
-        let preventiveCardItems = [];
-
-        window.renderPreventive = function() {
-            const grid = document.getElementById('preventiveCardsGrid');
-            if (grid) {
-                const q = (document.getElementById('preventiveSearch')?.value || '').toLowerCase();
-                const techName = activeAccount ? activeAccount.name : 'Teknisi AC RS';
-
-                preventiveCardItems = preventiveSchedules
-                    .map(p => ({
-                        id: p.id,
-                        date: formatDisplayDateTime(p.date),
-                        asset: p.asset || 'AC-LOG',
-                        room: p.room || '-',
-                        task: p.task || '-',
-                        status: p.status || 'Terjadwal',
-                        tech: p.tech || techName,
-                        photoBefore: p.photoBefore || '',
-                        photoAfter: p.photoAfter || ''
-                    }))
-                    .filter(p =>
-                        p.room.toLowerCase().includes(q) ||
-                        p.asset.toLowerCase().includes(q) ||
-                        p.task.toLowerCase().includes(q) ||
-                        p.tech.toLowerCase().includes(q)
-                    );
-
-                grid.innerHTML = preventiveCardItems.length ? preventiveCardItems.map((p, idx) => `
-                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col justify-between gap-4">
-                        <div class="space-y-3">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="bg-[#3A0353] text-white text-[10px] font-bold px-2.5 py-1 rounded-md tracking-wide">${p.id}</span>
-                                ${p.status === 'Selesai'
-                                    ? '<span class="bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold px-2.5 py-0.5 rounded-full">✓ Selesai</span>'
-                                    : `<button onclick="completePreventive('${p.id}')" class="bg-amber-50 border border-amber-200 text-amber-700 hover:bg-amber-100 text-[11px] font-semibold px-2.5 py-0.5 rounded-full transition-colors">Terjadwal • Tandai Selesai</button>`}
-                            </div>
-                            <div>
-                                <p class="text-[11px] text-slate-400">${p.date}</p>
-                                <h4 class="text-sm font-bold text-slate-800 mt-0.5">${p.room}</h4>
-                                <p class="text-xs text-slate-600 mt-0.5">${p.task}</p>
-                            </div>
-                            <div class="grid grid-cols-2 gap-3">
-                                <div class="relative h-28 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center">
-                                    ${p.photoBefore
-                                        ? `<img src="${p.photoBefore}" onclick="openPhotoLightbox(this.src, 'Foto Sebelum - ${p.room.replace(/'/g, "\\'")}')" class="w-full h-full object-cover cursor-zoom-in hover:opacity-90 transition-opacity" title="Klik untuk memperbesar" alt="Foto Sebelum">`
-                                        : `<span class="text-[10px] text-slate-400">Tanpa Foto Sebelum</span>`}
-                                    <span class="absolute bottom-2 left-2 bg-slate-800/85 text-white text-[10px] font-semibold px-2 py-0.5 rounded-md pointer-events-none">Sebelum</span>
-                                </div>
-                                <div class="relative h-28 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center">
-                                    ${p.photoAfter
-                                        ? `<img src="${p.photoAfter}" onclick="openPhotoLightbox(this.src, 'Foto Sesudah - ${p.room.replace(/'/g, "\\'")}')" class="w-full h-full object-cover cursor-zoom-in hover:opacity-90 transition-opacity" title="Klik untuk memperbesar" alt="Foto Sesudah">`
-                                        : `<span class="text-[10px] text-slate-400">Tanpa Foto Sesudah</span>`}
-                                    <span class="absolute bottom-2 left-2 bg-emerald-700/90 text-white text-[10px] font-semibold px-2 py-0.5 rounded-md pointer-events-none">Sesudah</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
-                            <span class="text-slate-500">Teknisi: <strong class="text-slate-800">${p.tech}</strong></span>
-                            <button type="button" onclick="openPreventivePreview(${idx})" class="font-semibold text-hospital-700 hover:text-hospital-800">Tinjau Detail →</button>
-                        </div>
-                    </div>
-                `).join('') : `<div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">Belum ada riwayat servis yang cocok.</div>`;
-            }
-            renderServicedDashboard();
-        };
-
-        window.openPreventivePreview = function(idx) {
-            const item = preventiveCardItems[idx];
-            if (!item) return;
-            document.getElementById('prevRoom').textContent = item.room;
-            document.getElementById('prevAsset').textContent = item.asset;
-            document.getElementById('prevTask').textContent = item.task;
-            document.getElementById('prevDate').textContent = item.date;
-            document.getElementById('prevTech').textContent = item.tech;
-            document.getElementById('prevStatus').textContent = item.status;
-
-            const pb = document.getElementById('prevPhotoBefore');
-            const pbEmpty = document.getElementById('prevPhotoBeforeEmpty');
-            if (item.photoBefore) {
-                pb.src = item.photoBefore;
-                pb.classList.remove('hidden');
-                pbEmpty.classList.add('hidden');
-            } else {
-                pb.classList.add('hidden');
-                pbEmpty.classList.remove('hidden');
-            }
-
-            const pa = document.getElementById('prevPhotoAfter');
-            const paEmpty = document.getElementById('prevPhotoAfterEmpty');
-            if (item.photoAfter) {
-                pa.src = item.photoAfter;
-                pa.classList.remove('hidden');
-                paEmpty.classList.add('hidden');
-            } else {
-                pa.classList.add('hidden');
-                paEmpty.classList.remove('hidden');
-            }
-
-            const m = document.getElementById('servicePreviewModal');
-            m.classList.remove('hidden');
-            m.classList.add('flex');
-        };
-        let activeAccount = null;
-
-        // Deteksi otomatis nama perangkat HP teknisi
-        function detectDeviceLabel() {
-            const ua = navigator.userAgent || '';
-            if (/iPhone/i.test(ua)) return 'iPhone (iOS)';
-            if (/iPad/i.test(ua)) return 'iPad (iOS)';
-            if (/Android/i.test(ua)) {
-                const match = ua.match(/Android[^;]*;\s*([^)]+?)\s*(?:Build|\))/i);
-                if (match && match[1]) {
-                    return match[1].trim();
-                }
-                return 'HP Android';
-            }
-            if (/Windows/i.test(ua)) return 'Komputer Windows';
-            if (/Macintosh|Mac OS/i.test(ua)) return 'Mac / Komputer';
-            if (/Linux/i.test(ua)) return 'Perangkat Linux';
-            return 'Perangkat Teknisi';
-        }
-
-        function applyAccountToUI(name, role, deviceLabel) {
-            const initial = (name || 'T').trim().charAt(0).toUpperCase();
-            activeAccount = { name, role, initial, deviceLabel };
-
-            const sAvatar = document.getElementById('sidebarAvatar');
-            const sName = document.getElementById('activeUserName');
-            const sRole = document.getElementById('activeUserRoleBadge');
-            if (sAvatar) sAvatar.textContent = initial;
-            if (sName) sName.textContent = name;
-            if (sRole) sRole.textContent = role;
-
-            const pAvatar = document.getElementById('profileAvatar');
-            const pName = document.getElementById('profileName');
-            const pRole = document.getElementById('profileRole');
-            const pDevice = document.getElementById('profileDeviceLabel');
-            if (pAvatar) pAvatar.textContent = initial;
-            if (pName) pName.textContent = name;
-            if (pRole) pRole.textContent = role;
-            if (pDevice) pDevice.textContent = deviceLabel;
-        }
-
-        function initDeviceAccount() {
-            const deviceLabel = detectDeviceLabel();
-            const defaultName = `Teknisi • ${deviceLabel}`;
-            applyAccountToUI(defaultName, 'Teknisi Rumah Tangga', deviceLabel);
-        }
-
-        // Sidebar Toggle (Mobile)
-        window.toggleSidebar = function() {
-            const sidebar = document.getElementById('sidebar');
-            const backdrop = document.getElementById('sidebarBackdrop');
-            if (sidebar) sidebar.classList.toggle('-translate-x-full');
-            if (backdrop) backdrop.classList.toggle('hidden');
-        };
-
-        // Navigation
-        window.switchTab = function(tab) {
-            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
-            const targetView = document.getElementById(`view-${tab}`);
-            if (targetView) targetView.classList.remove('hidden');
-
-            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('tab-active'));
-            const targetNav = document.getElementById(`nav-${tab}`);
-            if (targetNav) targetNav.classList.add('tab-active');
-
-            document.querySelectorAll('.bnav-btn').forEach(btn => btn.classList.remove('bottom-nav-active'));
-            const targetBNav = document.getElementById(`bnav-${tab}`);
-            if (targetBNav) targetBNav.classList.add('bottom-nav-active');
-
-            const titles = {
-                dashboard: 'Dashboard',
-                checklist: 'Servis Log',
-                komplain: 'Komplain Ruangan',
-                preventive: 'Riwayat Servis',
-                profil: 'Profil Teknisi'
-            };
-            const pageTitle = document.getElementById('pageTitle');
-            if (pageTitle) pageTitle.textContent = titles[tab] || 'Dashboard';
-
-            if (tab === 'checklist') {
-                updateServiceLogTime();
-                setTimeout(initSignaturePad, 50);
-            }
-
-            // Tutup sidebar otomatis di mobile setelah memilih menu
-            const sidebar = document.getElementById('sidebar');
-            const backdrop = document.getElementById('sidebarBackdrop');
-            if (window.innerWidth < 1024 && sidebar && !sidebar.classList.contains('-translate-x-full')) {
-                sidebar.classList.add('-translate-x-full');
-                if (backdrop) backdrop.classList.add('hidden');
-            }
-        };
-
-        // === Servis Log Helpers (Waktu Otomatis, Preview Foto, Signature Pad) ===
-        function updateServiceLogTime() {
-            const el = document.getElementById('sl-time');
-            if (!el) return;
-            const now = new Date();
-            const dateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
-            const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
-            el.value = `${dateStr}, ${timeStr} WIB`;
-        }
-
-        window.previewServicePhoto = async function(input, previewId, placeholderId) {
-            const file = input.files && input.files[0];
-            if (!file) return;
-            try {
-                const compressedDataUrl = await compressImageFile(file);
-                const img = document.getElementById(previewId);
-                const ph = document.getElementById(placeholderId);
-                if (img) {
-                    img.src = compressedDataUrl;
-                    img.classList.remove('hidden');
-                }
-                if (ph) ph.classList.add('hidden');
-            } catch (err) {
-                console.error('Gagal memproses foto:', err);
-                window.showToast('Gagal memproses foto, silakan coba lagi.');
-            }
-        };
-
-        let sigCtx = null;
-        let isDrawingSig = false;
-        let sigHasInk = false;
-
-        function initSignaturePad() {
-            const canvas = document.getElementById('signatureCanvas');
-            if (!canvas) return;
-            const rect = canvas.getBoundingClientRect();
-            const width = rect.width || 400;
-            const height = rect.height || 128;
-            if (canvas.width !== Math.floor(width)) {
-                canvas.width = width;
-                canvas.height = height;
-            }
-            sigCtx = canvas.getContext('2d');
-            sigCtx.lineWidth = 2;
-            sigCtx.lineCap = 'round';
-            sigCtx.strokeStyle = '#0f172a';
-
-            if (canvas.dataset.bound) return;
-            canvas.dataset.bound = '1';
-
-            const getPos = (e) => {
-                const r = canvas.getBoundingClientRect();
-                const pt = e.touches ? e.touches[0] : e;
-                return { x: pt.clientX - r.left, y: pt.clientY - r.top };
-            };
-
-            const startDraw = (e) => {
-                e.preventDefault();
-                isDrawingSig = true;
-                sigHasInk = true;
-                const p = getPos(e);
-                sigCtx.beginPath();
-                sigCtx.moveTo(p.x, p.y);
-            };
-            const draw = (e) => {
-                if (!isDrawingSig) return;
-                e.preventDefault();
-                const p = getPos(e);
-                sigCtx.lineTo(p.x, p.y);
-                sigCtx.stroke();
-            };
-            const stopDraw = () => {
-                isDrawingSig = false;
-            };
-
-            canvas.addEventListener('mousedown', startDraw);
-            canvas.addEventListener('mousemove', draw);
-            window.addEventListener('mouseup', stopDraw);
-            canvas.addEventListener('touchstart', startDraw, { passive: false });
-            canvas.addEventListener('touchmove', draw, { passive: false });
-            window.addEventListener('touchend', stopDraw);
-        }
-
-        window.clearSignature = function() {
-            const canvas = document.getElementById('signatureCanvas');
-            if (!canvas || !sigCtx) return;
-            sigCtx.clearRect(0, 0, canvas.width, canvas.height);
-            sigHasInk = false;
-        };
-
-        window.submitChecklist = async function(e) {
-            e.preventDefault();
-            const roomInput = document.getElementById('sl-room');
-            const room = roomInput.value.trim();
-            const karu = document.getElementById('sl-karu').value.trim();
-            const descRaw = document.getElementById('sl-desc').value.trim();
-            const extraRaw = (document.getElementById('sl-extra')?.value || '').trim();
-            const desc = extraRaw ? `${descRaw} | Tambahan (Penggantian/Lainnya): ${extraRaw}` : descRaw;
-            const now = new Date();
-            const dateStr = `${now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}, ${now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':')} WIB`;
-            const beforeImg = document.getElementById('beforePhotoPreview');
-            const afterImg = document.getElementById('afterPhotoPreview');
-            const photoBefore = (beforeImg && !beforeImg.classList.contains('hidden')) ? beforeImg.src : '';
-            const photoAfter = (afterImg && !afterImg.classList.contains('hidden')) ? afterImg.src : '';
-
-            if (!sigHasInk) {
-                window.showToast('Mohon lengkapi tanda tangan digital Karu terlebih dahulu.');
-                return;
-            }
-
-            const techName = activeAccount ? activeAccount.name : 'Teknisi Rumah Tangga';
-            const newId = `PM-${String(Math.floor(Math.random() * 900 + 100))}`;
-            const newLog = {
-                id: newId,
-                date: dateStr,
-                asset: 'AC-LOG',
-                room: `${room} (Karu: ${karu})`,
-                karu,
-                task: desc,
-                status: 'Selesai',
-                tech: techName,
-                photoBefore,
-                photoAfter
-            };
-
-            preventiveSchedules.unshift(newLog);
-            if (isCloudActive && db) {
-                try {
-                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'preventive', newId), newLog);
-                } catch (err) {
-                    console.error('Gagal menyimpan log servis:', err);
-                }
-            }
-            await syncToGoogleSheet({
-                type: 'servis',
-                id: newId,
-                date: dateStr,
-                room,
-                karu,
-                tech: techName,
-                desc,
-                status: 'Selesai',
-                photoBefore,
-                photoAfter
-            });
-
-            // Tutup otomatis semua komplain aktif dengan nama ruangan yang sama
-            const normalizedRoom = room.toLowerCase();
-            const matchingTickets = tickets.filter(t =>
-                (t.room || '').trim().toLowerCase() === normalizedRoom &&
-                normalizeKomplainStatus(t.status) !== 'Selesai'
-            );
-
-            for (const ticket of matchingTickets) {
-                ticket.status = 'Selesai';
-                ticket.tech = techName;
-
-                if (isCloudActive && db) {
-                    try {
-                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tickets', ticket.id), {
-                            status: 'Selesai',
-                            tech: techName
-                        }, { merge: true });
-                    } catch (err) {
-                        console.error('Gagal menutup komplain di Firestore:', err);
-                    }
-                }
-
-                await syncToGoogleSheet({
-                    type: 'komplain',
-                    id: ticket.id,
-                    date: new Date().toLocaleString('id-ID'),
-                    room: ticket.room || room,
-                    issue: ticket.asset || '',
-                    note: ticket.issue || '',
-                    status: 'Selesai'
-                });
-            }
-
-            // Reset form, foto pratinjau, dan tanda tangan Karu
-            e.target.reset();
-            roomInput.readOnly = false;
-            document.getElementById('sl-photo-before').value = '';
-            document.getElementById('sl-photo-after').value = '';
-            if (beforeImg) { beforeImg.src = ''; beforeImg.classList.add('hidden'); }
-            if (afterImg) { afterImg.src = ''; afterImg.classList.add('hidden'); }
-            document.getElementById('beforePhotoPlaceholder')?.classList.remove('hidden');
-            document.getElementById('afterPhotoPlaceholder')?.classList.remove('hidden');
-            window.clearSignature();
-
-            window.renderTickets();
-            window.renderPreventive();
-            window.switchTab('preventive');
-
-            const closedNote = matchingTickets.length > 0
-                ? ` (${matchingTickets.length} komplain ${room} ditutup otomatis)`
-                : '';
-            window.showToast(`Laporan servis ${newId} berhasil disimpan!${closedNote}`);
-        };
-
-        window.advanceTicket = async function(id) {
-            const idx = tickets.findIndex(t => t.id === id);
-            if (idx === -1) return;
-            const current = normalizeKomplainStatus(tickets[idx].status);
-            const nextStatus = current === 'Selesai' ? 'On Progress' : 'Selesai';
-            const techName = activeAccount ? activeAccount.name : 'Teknisi Rumah Tangga';
-            tickets[idx].status = nextStatus;
-            tickets[idx].tech = techName;
-
-            if (isCloudActive && db) {
-                try {
-                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tickets', id), {
-                        status: nextStatus,
-                        tech: techName
-                    }, { merge: true });
-                } catch (err) {
-                    console.error('Gagal memperbarui status tiket:', err);
-                }
-            }
-            await syncToGoogleSheet({
-                type: 'komplain',
-                id: tickets[idx].id,
-                date: new Date().toLocaleString('id-ID'),
-                room: tickets[idx].room || '',
-                issue: tickets[idx].asset || '',
-                note: tickets[idx].issue || '',
-                status: nextStatus
-            });
-            window.renderTickets();
-            window.showToast(`Status komplain ${tickets[idx].room} diubah menjadi ${nextStatus}`);
-        };
-
-        // Ekspor Daftar Komplain Kendala Ruangan / Bangsal ke PDF
-        window.exportKomplainPDF = function() {
-            const q = (document.getElementById('komplainSearch')?.value || '').toLowerCase();
-            const items = tickets.filter(t =>
-                (t.room || '').toLowerCase().includes(q) ||
-                (t.asset || '').toLowerCase().includes(q) ||
-                (t.issue || '').toLowerCase().includes(q)
-            );
-            if (!items.length) {
-                window.showToast('Tidak ada data komplain ruangan untuk diekspor.');
-                return;
-            }
-            const printWin = window.open('', '_blank', 'width=950,height=680');
-            if (!printWin) {
-                window.showToast('Popup diblokir browser. Izinkan popup untuk ekspor PDF.');
-                return;
-            }
-            const printedAt = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
-            const progCount = items.filter(t => normalizeKomplainStatus(t.status) === 'On Progress').length;
-            const doneCount = items.filter(t => normalizeKomplainStatus(t.status) === 'Selesai').length;
-
-            const rowsHtml = items.map((t, i) => {
-                const status = normalizeKomplainStatus(t.status);
-                const badgeBg = status === 'Selesai' ? '#d1fae5' : '#fef3c7';
-                const badgeColor = status === 'Selesai' ? '#047857' : '#b45309';
-                return `
-                    <tr>
-                        <td style="text-align:center;">${i + 1}</td>
-                        <td><strong>${t.room || '-'}</strong></td>
-                        <td>${t.asset || '-'}</td>
-                        <td>${t.issue || '-'}</td>
-                        <td style="text-align:center;">
-                            <span style="padding:2px 8px;border-radius:12px;font-size:10px;font-weight:600;background:${badgeBg};color:${badgeColor};">
-                                ${status}
-                            </span>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-
-            printWin.document.write(`
-                <!DOCTYPE html>
-                <html lang="id">
-                <head>
-                    <meta charset="UTF-8">
-                    <title>Laporan Komplain Kendala Ruangan - SIM-AC RS</title>
-                    <style>
-                        body { font-family: Arial, sans-serif; color: #1e293b; margin: 24px; }
-                        .header { border-bottom: 3px solid #3A0353; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; }
-                        .header h1 { margin: 0; font-size: 20px; color: #3A0353; }
-                        .header p { margin: 4px 0 0; font-size: 12px; color: #64748b; }
-                        .summary { display: flex; gap: 12px; margin-bottom: 16px; font-size: 11px; }
-                        .summary span { background: #f8f2f9; border: 1px solid #d4c3d9; padding: 6px 12px; border-radius: 6px; }
-                        table { width: 100%; border-collapse: collapse; font-size: 11px; }
-                        th { background: #3A0353; color: #ffffff; padding: 8px 6px; text-align: left; }
-                        td { border: 1px solid #cbd5e1; padding: 7px 6px; vertical-align: top; }
-                        tr:nth-child(even) td { background: #f8fafc; }
-                        .footer { display: flex; justify-content: space-between; margin-top: 26px; font-size: 11px; }
-                        @page { size: landscape; margin: 12mm; }
-                        @media print { body { margin: 0; } }
-                    </style>
-                </head>
-                <body>
-                    <div class="header">
-                        <div>
-                            <h1>LAPORAN KOMPLAIN KENDALA RUANGAN / BANGSAL</h1>
-                            <p>SIM-AC RS • Rumah Tangga RSDA</p>
-                        </div>
-                        <div style="text-align:right;font-size:11px;color:#475569;">
-                            Dicetak: ${printedAt}<br>
-                            Dicetak oleh: <strong>${activeAccount ? activeAccount.name : 'Teknisi'}</strong>
-                        </div>
-                    </div>
-                    <div class="summary">
-                        <span>Total Komplain: <strong>${items.length}</strong></span>
-                        <span>On Progress: <strong>${progCount}</strong></span>
-                        <span>Selesai: <strong>${doneCount}</strong></span>
-                    </div>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th style="width:32px;text-align:center;">No</th>
-                                <th style="width:170px;">Ruangan / Bangsal</th>
-                                <th style="width:150px;">Jenis Kendala</th>
-                                <th>Keterangan Keluhan</th>
-                                <th style="width:90px;text-align:center;">Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>${rowsHtml}</tbody>
-                    </table>
-                    <div class="footer">
-                        <div style="text-align:center;min-width:220px;">
-                            <div>&nbsp;</div>
-                            <div style="font-weight:600;margin-bottom:54px;">Koordinator Teknisi AC</div>
-                            <div>( ........................................ )</div>
-                        </div>
-                        <div style="text-align:center;min-width:220px;">
-                            <div>${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
-                            <div style="font-weight:600;margin-top:4px;">Mengetahui,</div>
-                            <div style="font-weight:600;margin-bottom:54px;">Ka. Sub. Bag. Rumah Tangga</div>
-                            <div>( ........................................ )</div>
-                        </div>
-                    </div>
-                    <script>
-                        setTimeout(function() {
-                            window.print();
-                            setTimeout(function() { window.close(); }, 300);
-                        }, 250);
-                    <\/script>
-                </body>
-                </html>
-            `);
-            printWin.document.close();
-            window.showToast('Menyiapkan laporan PDF Komplain Ruangan...');
+            window.showToast('Menyiapkan laporan PDF Monitoring ADMIN...');
         };
 
         window.submitKomplainForm = async function(e) {
@@ -2299,6 +1586,503 @@
             const m = document.getElementById('qrModal');
             m.classList.add('hidden');
             m.classList.remove('flex');
+        };
+
+        // --- Core UI, Account, Cloud & Form Handlers ---
+        let activeAccount = { name: 'Teknisi', role: 'teknisi', roleLabel: 'Teknisi Rumah Tangga' };
+        let preventiveCardItems = [];
+        let sigHasStroke = false;
+
+        function detectDeviceLabel() {
+            const ua = navigator.userAgent || '';
+            if (/android/i.test(ua)) return 'Android (HP)';
+            if (/iPhone|iPad|iPod/i.test(ua)) return 'iOS (iPhone/iPad)';
+            if (/Windows/i.test(ua)) return 'Windows PC';
+            if (/Macintosh/i.test(ua)) return 'macOS';
+            if (/Linux/i.test(ua)) return 'Linux';
+            return 'Perangkat Web';
+        }
+
+        function applyAccountToUI(name, roleLabel, deviceLabel) {
+            const cleanName = String(name || 'Teknisi').trim();
+            const initial = cleanName.charAt(0).toUpperCase() || 'T';
+            activeAccount = {
+                name: cleanName,
+                role: roleLabel === 'ADMIN' ? 'admin' : 'teknisi',
+                roleLabel: roleLabel || 'Teknisi Rumah Tangga'
+            };
+
+            const setText = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = val;
+            };
+            setText('sidebarAvatar', initial);
+            setText('activeUserName', cleanName);
+            setText('activeUserRoleBadge', activeAccount.roleLabel);
+            setText('profileAvatar', initial);
+            setText('profileName', cleanName);
+            setText('profileRole', activeAccount.roleLabel);
+            setText('profileDeviceLabel', deviceLabel || detectDeviceLabel());
+        }
+
+        function initDeviceAccount() {
+            const deviceLabel = detectDeviceLabel();
+            const devEl = document.getElementById('profileDeviceLabel');
+            if (devEl) devEl.textContent = deviceLabel;
+
+            const timeEl = document.getElementById('sl-time');
+            if (timeEl) {
+                const now = new Date();
+                const tgl = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                const jam = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
+                timeEl.value = `${tgl}, ${jam} WIB`;
+            }
+            initSignatureCanvas();
+        }
+
+        async function initCloudSync() {
+            const syncEl = document.getElementById('syncStatus');
+            if (firebaseConfig && firebaseConfig.apiKey) {
+                try {
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    currentUser = auth.currentUser;
+                    isCloudActive = true;
+
+                    onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'tickets'), (snap) => {
+                        if (!snap.empty) {
+                            tickets = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+                                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                            window.renderTickets();
+                        }
+                    });
+                    onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'preventive'), (snap) => {
+                        if (!snap.empty) {
+                            preventiveSchedules = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                            window.renderPreventive();
+                        }
+                    });
+                } catch (err) {
+                    console.warn('Firestore tidak aktif, lanjut menggunakan Google Sheets:', err);
+                }
+            } else if (syncEl) {
+                syncEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Menyinkronkan Sheets...`;
+            }
+            await pullFromGoogleSheet();
+            startAdminAutoSync();
+        }
+
+        window.toggleSidebar = function() {
+            const sb = document.getElementById('sidebar');
+            const bd = document.getElementById('sidebarBackdrop');
+            if (!sb || !bd) return;
+            const isClosed = sb.classList.contains('-translate-x-full');
+            if (isClosed) {
+                sb.classList.remove('-translate-x-full');
+                bd.classList.remove('hidden');
+            } else {
+                sb.classList.add('-translate-x-full');
+                bd.classList.add('hidden');
+            }
+        };
+
+        window.switchTab = function(tab) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById(`view-${tab}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('tab-active'));
+            const activeNav = document.getElementById(`nav-${tab}`);
+            if (activeNav) activeNav.classList.add('tab-active');
+
+            document.querySelectorAll('.bnav-btn').forEach(b => b.classList.remove('bottom-nav-active'));
+            const activeBnav = document.getElementById(`bnav-${tab}`);
+            if (activeBnav) activeBnav.classList.add('bottom-nav-active');
+
+            const titles = {
+                dashboard: 'Dashboard',
+                checklist: 'Servis Log',
+                komplain: 'Komplain Ruangan',
+                preventive: 'Riwayat Servis',
+                profil: 'Profil Teknisi'
+            };
+            const pageTitle = document.getElementById('pageTitle');
+            if (pageTitle) pageTitle.textContent = titles[tab] || 'Dashboard';
+
+            if (tab === 'checklist') {
+                const timeEl = document.getElementById('sl-time');
+                if (timeEl) {
+                    const now = new Date();
+                    const tgl = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                    const jam = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
+                    timeEl.value = `${tgl}, ${jam} WIB`;
+                }
+                const roomInput = document.getElementById('sl-room');
+                if (roomInput) roomInput.readOnly = false;
+                setTimeout(resizeSignatureCanvas, 50);
+            } else if (tab === 'preventive') {
+                window.renderPreventive();
+            } else if (tab === 'komplain' || tab === 'dashboard') {
+                window.renderTickets();
+                renderServicedDashboard();
+            }
+
+            const sb = document.getElementById('sidebar');
+            const bd = document.getElementById('sidebarBackdrop');
+            if (sb && window.innerWidth < 1024 && !sb.classList.contains('-translate-x-full')) {
+                sb.classList.add('-translate-x-full');
+                if (bd) bd.classList.add('hidden');
+            }
+        };
+
+        window.handleLogin = function(e) {
+            e.preventDefault();
+            const role = document.querySelector('input[name="loginRole"]:checked')?.value || 'teknisi';
+            const nameInput = document.getElementById('loginName');
+            const pwdInput = document.getElementById('loginPassword');
+            const errEl = document.getElementById('loginError');
+            const name = (nameInput?.value || '').trim();
+
+            if (!name) {
+                if (errEl) {
+                    errEl.textContent = 'Mohon masukkan nama pengguna.';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+            if (role === 'admin' && (pwdInput?.value || '') !== ADMIN_PASSWORD) {
+                if (errEl) {
+                    errEl.textContent = 'Password ADMIN tidak sesuai.';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+            if (errEl) errEl.classList.add('hidden');
+
+            const roleLabel = role === 'admin' ? 'ADMIN' : 'Teknisi Rumah Tangga';
+            try {
+                localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ name, role, roleLabel }));
+            } catch (err) {
+                console.warn('Gagal menyimpan sesi login:', err);
+            }
+
+            applyAccountToUI(name, roleLabel, detectDeviceLabel());
+            const adminBar = document.getElementById('adminMonitorBar');
+            if (adminBar) {
+                if (role === 'admin') {
+                    adminBar.classList.remove('hidden');
+                    updateAdminStats();
+                    startAdminAutoSync();
+                } else {
+                    adminBar.classList.add('hidden');
+                }
+            }
+            const overlay = document.getElementById('loginOverlay');
+            if (overlay) {
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+            }
+            window.switchTab('dashboard');
+            window.showToast(`Selamat bertugas, ${name}!`);
+        };
+
+        window.handleLogout = function() {
+            try {
+                localStorage.removeItem(SESSION_STORAGE_KEY);
+            } catch (err) {
+                console.warn('Gagal menghapus sesi:', err);
+            }
+            const overlay = document.getElementById('loginOverlay');
+            if (overlay) {
+                overlay.classList.remove('hidden');
+                overlay.classList.add('flex');
+            }
+            window.showToast('Anda telah keluar dari akun.');
+        };
+
+        window.manualAdminRefresh = async function() {
+            await pullFromGoogleSheet();
+            window.showToast('Data terbaru berhasil ditarik dari Spreadsheet.');
+        };
+
+        window.renderPreventive = function() {
+            renderServicedDashboard();
+            const grid = document.getElementById('preventiveCardsGrid');
+            if (!grid) return;
+            const q = (document.getElementById('preventiveSearch')?.value || '').toLowerCase();
+            preventiveCardItems = preventiveSchedules.filter(p =>
+                (p.room || '').toLowerCase().includes(q) ||
+                (p.task || '').toLowerCase().includes(q) ||
+                (p.tech || '').toLowerCase().includes(q)
+            );
+            grid.innerHTML = preventiveCardItems.length ? preventiveCardItems.map(p => {
+                const isDone = p.status === 'Selesai';
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <h4 class="font-bold text-slate-800 text-sm">${p.room || '-'}</h4>
+                                <p class="text-[11px] text-slate-500 mt-0.5">${formatDisplayDateTime(p.date)}</p>
+                            </div>
+                            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${isDone ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
+                                ${isDone ? 'Selesai' : 'Terjadwal • Servis'}
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">${p.task || '-'}</p>
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-500">
+                            <span><i class="fa-regular fa-user mr-1"></i>${p.tech || '-'}</span>
+                            ${!isDone ? `<button type="button" onclick="completePreventive('${p.id}')" class="bg-gradient-to-r from-[#3A0353] to-[#804A8A] text-white font-semibold px-3 py-1 rounded-lg">Servis</button>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('') : `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">Belum ada riwayat servis yang tercatat.</div>`;
+        };
+
+        window.exportKomplainPDF = function() {
+            const items = tickets;
+            if (!items.length) {
+                window.showToast('Tidak ada data komplain untuk diekspor.');
+                return;
+            }
+            const printWin = window.open('', '_blank', 'width=1000,height=700');
+            if (!printWin) {
+                window.showToast('Popup diblokir browser. Izinkan popup untuk ekspor PDF.');
+                return;
+            }
+            const printedAt = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
+            const progCount = items.filter(t => normalizeKomplainStatus(t.status) === 'On Progress').length;
+            const doneCount = items.filter(t => normalizeKomplainStatus(t.status) === 'Selesai').length;
+            const rowsHtml = items.map((t, i) => `
+                <tr>
+                    <td style="text-align:center;">${i + 1}</td>
+                    <td><strong>${t.room || '-'}</strong></td>
+                    <td>${t.asset || '-'}</td>
+                    <td>${t.issue || '-'}</td>
+                    <td style="text-align:center;">${normalizeKomplainStatus(t.status)}</td>
+                </tr>
+            `).join('');
+
+            printWin.document.write(`
+                <!DOCTYPE html>
+                <html lang="id">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Laporan Komplain Ruangan - SIM-AC RS</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; color: #1e293b; margin: 24px; }
+                        .header { border-bottom: 3px solid #3A0353; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; }
+                        .header h1 { margin: 0; font-size: 20px; color: #3A0353; }
+                        .header p { margin: 4px 0 0; font-size: 12px; color: #64748b; }
+                        .summary { display: flex; gap: 12px; margin-bottom: 16px; font-size: 11px; }
+                        .summary span { background: #f8f2f9; border: 1px solid #d4c3d9; padding: 6px 12px; border-radius: 6px; }
+                        table { width: 100%; border-collapse: collapse; font-size: 11px; }
+                        th { background: #3A0353; color: #ffffff; padding: 8px 6px; text-align: left; }
+                        td { border: 1px solid #cbd5e1; padding: 7px 6px; vertical-align: top; }
+                        tr:nth-child(even) td { background: #f8fafc; }
+                        .footer { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 26px; font-size: 11px; }
+                        @page { size: landscape; margin: 12mm; }
+                        @media print { body { margin: 0; } }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <div>
+                            <h1>LAPORAN KOMPLAIN KENDALA RUANGAN / BANGSAL</h1>
+                            <p>SIM-AC RS • Rumah Tangga RSDA</p>
+                        </div>
+                        <div style="text-align:right;font-size:11px;color:#475569;">
+                            Dicetak: ${printedAt}<br>
+                            Dicetak oleh: <strong>${activeAccount ? activeAccount.name : 'Teknisi'}</strong>
+                        </div>
+                    </div>
+                    <div class="summary">
+                        <span>Total Komplain: <strong>${items.length}</strong></span>
+                        <span>On Progress: <strong>${progCount}</strong></span>
+                        <span>Selesai: <strong>${doneCount}</strong></span>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width:32px;text-align:center;">No</th>
+                                <th style="width:170px;">Ruangan / Bangsal</th>
+                                <th style="width:150px;">Jenis Kendala</th>
+                                <th>Keterangan Keluhan</th>
+                                <th style="width:90px;text-align:center;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                    <div class="footer">
+                        <div style="text-align:center;min-width:220px;">
+                            <div>&nbsp;</div>
+                            <div style="font-weight:600;margin-bottom:54px;">Koordinator Teknisi AC</div>
+                            <div>( ........................................ )</div>
+                        </div>
+                        <div style="text-align:center;min-width:220px;">
+                            <div>${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+                            <div style="font-weight:600;margin-top:4px;">Mengetahui,</div>
+                            <div style="font-weight:600;margin-bottom:54px;">Ka. Sub. Bag. Rumah Tangga</div>
+                            <div>( ........................................ )</div>
+                        </div>
+                    </div>
+                    <script>
+                        setTimeout(function() {
+                            window.print();
+                            setTimeout(function() { window.close(); }, 300);
+                        }, 250);
+                    <\/script>
+                </body>
+                </html>
+            `);
+            printWin.document.close();
+            window.showToast('Menyiapkan laporan PDF Komplain Ruangan...');
+        };
+
+        // --- Signature Pad & Photo Preview Helpers ---
+        function resizeSignatureCanvas() {
+            const canvas = document.getElementById('signatureCanvas');
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+        }
+
+        function initSignatureCanvas() {
+            const canvas = document.getElementById('signatureCanvas');
+            if (!canvas || canvas.dataset.initialized) return;
+            canvas.dataset.initialized = 'true';
+            const ctx = canvas.getContext('2d');
+            let drawing = false;
+
+            const getPos = (evt) => {
+                const rect = canvas.getBoundingClientRect();
+                const point = evt.touches ? evt.touches[0] : evt;
+                return { x: point.clientX - rect.left, y: point.clientY - rect.top };
+            };
+            const start = (evt) => {
+                drawing = true;
+                sigHasStroke = true;
+                const p = getPos(evt);
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+            };
+            const move = (evt) => {
+                if (!drawing) return;
+                if (evt.cancelable) evt.preventDefault();
+                const p = getPos(evt);
+                ctx.lineWidth = 2;
+                ctx.lineCap = 'round';
+                ctx.strokeStyle = '#3A0353';
+                ctx.lineTo(p.x, p.y);
+                ctx.stroke();
+            };
+            const end = () => { drawing = false; };
+
+            canvas.addEventListener('mousedown', start);
+            canvas.addEventListener('mousemove', move);
+            window.addEventListener('mouseup', end);
+            canvas.addEventListener('touchstart', start, { passive: false });
+            canvas.addEventListener('touchmove', move, { passive: false });
+            canvas.addEventListener('touchend', end);
+            window.addEventListener('resize', resizeSignatureCanvas);
+        }
+
+        window.clearSignature = function() {
+            const canvas = document.getElementById('signatureCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            sigHasStroke = false;
+        };
+
+        window.previewServicePhoto = function(input, previewId, placeholderId) {
+            const file = input?.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = document.getElementById(previewId);
+                const ph = document.getElementById(placeholderId);
+                if (img) {
+                    img.src = e.target.result;
+                    img.classList.remove('hidden');
+                }
+                if (ph) ph.classList.add('hidden');
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.submitChecklist = async function(e) {
+            e.preventDefault();
+            const room = document.getElementById('sl-room').value.trim();
+            const karu = document.getElementById('sl-karu').value.trim();
+            const desc = document.getElementById('sl-desc').value.trim();
+            const extra = (document.getElementById('sl-extra')?.value || '').trim();
+            if (!sigHasStroke) {
+                window.showToast('Mohon lengkapi tanda tangan digital Karu terlebih dahulu.');
+                return;
+            }
+            const now = new Date();
+            const tgl = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+            const jam = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
+            const dateStr = `${tgl}, ${jam} WIB`;
+            const fullTask = extra ? `${desc} | Tambahan (Penggantian/Lainnya): ${extra}` : desc;
+            const beforeSrc = document.getElementById('beforePhotoPreview')?.src || '';
+            const afterSrc = document.getElementById('afterPhotoPreview')?.src || '';
+            const newId = `PM-${String(Math.floor(Math.random() * 9000 + 1000))}`;
+            const newItem = {
+                id: newId,
+                date: dateStr,
+                asset: 'AC-LOG',
+                room: karu ? `${room} (Karu: ${karu})` : room,
+                karu,
+                task: fullTask,
+                status: 'Selesai',
+                tech: activeAccount ? activeAccount.name : 'Teknisi Rumah Tangga',
+                photoBefore: beforeSrc.startsWith('data:image/') ? beforeSrc : '',
+                photoAfter: afterSrc.startsWith('data:image/') ? afterSrc : ''
+            };
+
+            preventiveSchedules.unshift(newItem);
+            if (isCloudActive && db) {
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'preventive', newId), newItem, { merge: true });
+                } catch (err) {
+                    console.error('Gagal menyimpan log servis:', err);
+                }
+            }
+            await syncToGoogleSheet({
+                type: 'servis',
+                id: newId,
+                date: dateStr,
+                room,
+                karu,
+                tech: newItem.tech,
+                note: fullTask,
+                status: 'Selesai',
+                photoBefore: newItem.photoBefore,
+                photoAfter: newItem.photoAfter
+            });
+
+            e.target.reset();
+            window.clearSignature();
+            ['beforePhotoPreview', 'afterPhotoPreview'].forEach(id => {
+                const img = document.getElementById(id);
+                if (img) { img.src = ''; img.classList.add('hidden'); }
+            });
+            ['beforePhotoPlaceholder', 'afterPhotoPlaceholder'].forEach(id => {
+                const ph = document.getElementById(id);
+                if (ph) ph.classList.remove('hidden');
+            });
+            window.renderPreventive();
+            window.showToast(`Laporan servis ${room} berhasil disimpan!`);
+            window.switchTab('preventive');
         };
 
         // Start App
